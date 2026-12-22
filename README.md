@@ -4,9 +4,9 @@ In the original game the playtime keeps running while you are paused. This patch
 and adds a clock at the bottom left of the screen showing who you play, which run it is,
 and your playtime.
 
-![Clock layout](docs/clock-layout.svg)
+![Original PlayStation on a CRT TV](docs/images/crt-clock.jpg)
 
-Works in DuckStation and on an original PlayStation connected to a CRT TV.
+*Running on original hardware (Claire's disc, Sony WEGA CRT).*
 
 ## What you get
 
@@ -17,6 +17,14 @@ Works in DuckStation and on an original PlayStation connected to a CRT TV.
 
 The time is the game's own playtime, the value stored in your save file and shown at the
 end of the game, not the time of day.
+
+| Gameplay | Paused |
+|---|---|
+| ![Leon A during gameplay](docs/images/leon-a-gameplay.png) | ![Paused](docs/images/leon-a-paused.png) |
+| **Inventory** | **Second scenario** |
+| ![Inventory](docs/images/leon-a-inventory.png) | ![Leon B](docs/images/leon-b.png) |
+
+![Claire's title screen](docs/images/claire-a-title.png)
 
 ## What you need
 
@@ -72,6 +80,8 @@ saves work normally.
 
 ## Play on an original PlayStation
 
+![Paused on a CRT TV](docs/images/crt-paused.jpg)
+
 - A stock console does not boot burned discs. You need a modchip, a drive emulator
   (such as xStation) or a softmod (such as tonyhax).
 - These are NTSC-U discs: other regions also need a way around the region lock.
@@ -102,6 +112,5 @@ Technical details are in [docs/TECHNICAL.md](docs/TECHNICAL.md).
 ## Legal
 
 This is an unofficial fan project, not affiliated with or endorsed by Capcom or Sony.
-Resident Evil is a trademark of Capcom. This repository contains no game files, artwork or
-screenshots.
+Resident Evil is a trademark of Capcom. Screenshots and photos of my own gameplay are shown to document the patch.
 Use it only with discs you own, and do not share patched disc images.

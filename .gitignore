@@ -7,4 +7,6 @@
 !patch_re2_clock.py
 !docs/
 !docs/TECHNICAL.md
-!docs/clock-layout.svg
+!docs/images/
+!docs/images/*.png
+!docs/images/*.jpg
