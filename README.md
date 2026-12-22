@@ -40,6 +40,10 @@ clock. Pause and the inventory keep it on screen.
 
 Open **Option** from the main menu, or press **Select** during the game.
 
+![CLOCK and FAST DOORS on the Option screen](docs/images/option-fast-doors-on.png)
+
+*With the fast doors builder there is also a `FAST DOORS` line, as in this picture.*
+
 - `CLOCK` sits above `RESET`. Press the confirm button, or left or right, to switch it
   (confirm is Cross on the USA discs and Circle on the Japanese ones).
 - The playtime is stopped for as long as the Option screen is open.
