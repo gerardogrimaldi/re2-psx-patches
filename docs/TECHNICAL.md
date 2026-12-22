@@ -43,8 +43,8 @@ The end of the row loop runs once a frame. It adds the frames since the screen w
 to the playtime start offset, unless the pause routine is already doing so. A gap of 16 frames
 or more means the screen was closed in between.
 
-There are three builds of the screen (USA, Dual Shock, Japan); their addresses are `USA`,
-`DUAL_SHOCK` and `JAPAN` in that file, and the per-disc ones are in its `DISCS`. Dual Shock loads it at `0x801bfa18`, the others at `0x801bf218`.
+There are four builds of the screen (USA, Dual Shock, Japan, Japan Dual Shock); their addresses are `USA`,
+`DUAL_SHOCK`, `JAPAN` and `JAPAN_DUAL_SHOCK` in that file, and the per-disc ones are in its `DISCS`. Both Dual Shock builds load it at `0x801bfa18`, the others at `0x801bf218`.
 On Dual Shock a hook on the instruction that reads the cursor stopped the screen from loading,
 for a reason not found; the hook sits eight instructions later.
 

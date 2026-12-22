@@ -50,6 +50,9 @@ DUAL_SHOCK = Screen(0x801BFA18, 27756, 0x801C04A0, 0x801C3018, 0x801C31E0, 0x801
                     {77: 74, 95: 91, 113: 108, 131: 125, 149: 159, 174: 177})
 JAPAN = Screen(0x801BF218, 21276, 0x801BFB44, 0x801C18C0, 0x801C1A40, 0x801C1BB8,
                0x801C24E8, 0x801C20F0, 0x801C23D8, "a3", "t1", 2, 140, {140: 158, 167: 177})
+JAPAN_DUAL_SHOCK = Screen(0x801BFA18, 28004, 0x801C04F8, 0x801C312C, 0x801C32F4, 0x801C346C,
+                          0x801C3DD0, 0x801C39D8, 0x801C3CA0, "a3", "t0", 3, 142,
+                          DUAL_SHOCK.moved)
 
 # Keyed by serial: screen, newly pressed buttons, the menu sound, CONFIG.BIN hash.
 DISCS = {
@@ -65,6 +68,10 @@ DISCS = {
                    "fe6158b8cd600a3d14ab5545e1bde9e2acc54af7464b27f96b31766923b7da94"),
     "SLPS-01223": (JAPAN, 0x800C6DA4, 0x80057AC8,
                    "528298eeb4e9697fee5bb9c737ca9fdd2408f24c7389873547a750d89ed9b4f3"),
+    "SLPS-01510": (JAPAN_DUAL_SHOCK, 0x800CEC74, 0x8005BDE0,
+                   "b86b6e193baf2c39a7cb8faa5184038fb9d77a78026951d8ae384cbce7f6d924"),
+    "SLPS-01511": (JAPAN_DUAL_SHOCK, 0x800CED1C, 0x8005BE58,
+                   "81fbb3d40e2611dc26efc4eccf9f801f767f881ba80bbf49205b235e008f5c85"),
 }
 
 REGISTERS = {name: number for number, name in enumerate(

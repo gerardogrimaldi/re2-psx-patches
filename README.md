@@ -16,6 +16,7 @@ counts as playtime.
 | USA, first version | SLUS-00421, SLUS-00592 | yes | yes |
 | USA, Dual Shock Ver. | SLUS-00748, SLUS-00756 | yes | yes |
 | Japan, first version (Biohazard 2 v1.0) | SLPS-01222, SLPS-01223 | yes | yes, while the status screen is open |
+| Japan, Dual Shock Ver. | SLPS-01510, SLPS-01511 | yes | yes |
 
 The Japanese first version has no pause screen: **Start** opens the status (inventory) screen. The patch
 freezes the time whenever that screen is open.
@@ -76,14 +77,14 @@ Open **Option** from the main menu, or press **Select** during the game.
    ```
 
    The patched discs appear in `Pause and Clock Patched`, one folder per version
-   (`usa`, `dualshock`, `japan`). Versions you don't have are skipped. Your dumps are not modified.
+   (`usa`, `dualshock`, `japan`, `japan-dualshock`). Versions you don't have are skipped. Your dumps are not modified.
 
 The patcher recognizes each disc by the contents of its game program, not by its file name, and
 writes a new `.cue` for every patched disc.
 
 | Option | Meaning |
 |---|---|
-| `--game usa`, `dualshock` or `japan` | build one version only |
+| `--game usa`, `dualshock`, `japan` or `japan-dualshock` | build one version only |
 | `--disc 1` or `--disc 2` | build one disc only |
 | `--source <folder>` | read your dumps from another folder |
 | `--output <folder>` | write to another folder (existing disc folders are never overwritten) |
@@ -104,6 +105,8 @@ files are named differently, the `.cue` follows your names.
 | SLUS-00756 | Dual Shock, Claire | `python patch_re2_clock.py --game dualshock --disc 2` | `dualshock/Disc 2 - SLUS-00756/Resident Evil 2 - Dual Shock Ver. (USA) (Disc 2) (Claire).cue` |
 | SLPS-01222 | Japan, Leon | `python patch_re2_clock.py --game japan --disc 1` | `japan/Disc 1 - SLPS-01222/Biohazard 2 (Japan) (Leon-hen) (v1.0) (Disc 1).cue` |
 | SLPS-01223 | Japan, Claire | `python patch_re2_clock.py --game japan --disc 2` | `japan/Disc 2 - SLPS-01223/Biohazard 2 (Japan) (Claire-hen) (v1.0) (Disc 2).cue` |
+| SLPS-01510 | Japan Dual Shock, Leon | `python patch_re2_clock.py --game japan-dualshock --disc 1` | `japan-dualshock/Disc 1 - SLPS-01510/Biohazard 2 - Dual Shock Ver. (Japan) (Disc 1) (Leon-hen).cue` |
+| SLPS-01511 | Japan Dual Shock, Claire | `python patch_re2_clock.py --game japan-dualshock --disc 2` | `japan-dualshock/Disc 2 - SLPS-01511/Biohazard 2 - Dual Shock Ver. (Japan) (Disc 2) (Claire-hen).cue` |
 
 ## Play in an emulator (DuckStation)
 
@@ -143,10 +146,11 @@ saves work normally.
 | DuckStation, Japan | title screens (both discs); new game, frozen time on the status screen (Leon) |
 | DuckStation, all three versions | no clock on menus, clock in a new game (Leon) |
 | DuckStation, all three versions (Leon) | `CLOCK` line, time stopped on the Option screen |
+| DuckStation, Japan Dual Shock | `CLOCK` line and playtime (Leon) |
 | Original hardware, Dual Shock and Japan | reported working, before the clock was hidden on menus |
 | Original hardware, CRT TV, USA Claire disc | clock on screen, pause |
 
-Not tested: the `CLOCK` line on original hardware or on Claire's discs, a complete playthrough, the final boss, a real second scenario, Extreme Battle, and
+Not tested: the Japanese Dual Shock discs on original hardware, the `CLOCK` line on original hardware or on Claire's discs, a complete playthrough, the final boss, a real second scenario, Extreme Battle, and
 hiding the clock on menus on original hardware or on Claire's discs.
 On the CRT, the clock looked blue instead of red and white in one paused opening scene;
 the cause has not been investigated.

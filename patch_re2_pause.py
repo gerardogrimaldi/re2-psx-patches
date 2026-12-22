@@ -56,6 +56,12 @@ DISCS = (
     Disc("japan", 2, "SLPS-01223", 626638656, 265796,
          "58656d7a7d7e966b993b11c270b3fcf80babeb007f71ec0aa1f1a713e32631c2",
          0x80073F84, 0x800A49FC, 0x8008236C, 0x800A5B30, 0x800C8635, 0x800C707C, 0x80),
+    Disc("japan-dualshock", 1, "SLPS-01510", 667674000, 283243,
+         "c8a96081a373530330c9f9ee5ec6d4fd4586f3ca5943ab449f3b8cf0cabe841e",
+         0x8007865C, 0x800AC53C, 0x80086A44, 0x800AD670, 0x800E06C2, 0x800CEF4C),
+    Disc("japan-dualshock", 2, "SLPS-01511", 669997776, 284231,
+         "c65d67ba8322f2ff624ca3363f68306439e6aae03e14e55d0b93f6f063fd77b7",
+         0x80078700, 0x800AC5E4, 0x80086AE8, 0x800AD718, 0x800E076A, 0x800CEFF4),
 )
 AUDIO_SIZE = 37396800
 
@@ -267,7 +273,7 @@ def arguments(description: str, default_output: str) -> argparse.Namespace:
     parser.add_argument("--source", type=Path, default=HERE / "dumped roms",
                         help="Folder with your own dumps (searched including subfolders).")
     parser.add_argument("--output", type=Path, default=HERE / default_output)
-    parser.add_argument("--game", choices=("usa", "dualshock", "japan"), help="Build one version only.")
+    parser.add_argument("--game", choices=("usa", "dualshock", "japan", "japan-dualshock"), help="Build one version only.")
     parser.add_argument("--disc", type=int, choices=(1, 2), help="Build one disc only.")
     return parser.parse_args()
 
