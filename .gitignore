@@ -1,0 +1,10 @@
+# Ignore everything except the project files, so that game data,
+# BIOS, emulator, saves and local notes can never be committed by accident.
+*
+!.gitignore
+!README.md
+!patch_re2_pause.py
+!patch_re2_clock.py
+!docs/
+!docs/TECHNICAL.md
+!docs/clock-layout.svg
