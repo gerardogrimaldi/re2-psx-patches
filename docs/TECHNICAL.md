@@ -27,7 +27,9 @@ starting the next division, as the R3000 requires.
 
 The table lists the first USA version. The other versions use the same routines at different
 addresses; they are in `DISCS` in `patch_re2_pause.py` and `VARIANTS` in `patch_re2_clock.py`.
-The Japanese first version has no Start pause.
+The Japanese first version has no Start pause. There the VBlank routine tests bit 15 of the
+game's flags word (`0x800c882c` Leon, `0x800c8634` Claire), which is set while the status screen
+is open.
 
 | | Leon, SLUS-00421 | Claire, SLUS-00592 |
 |---|---|---|

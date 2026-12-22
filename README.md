@@ -10,17 +10,18 @@ and your playtime.
 
 ## Supported versions
 
-| Version | Discs | Clock | Start pause freezes time |
+| Version | Discs | Clock | Start freezes time |
 |---|---|---|---|
 | USA, first version | SLUS-00421, SLUS-00592 | yes | yes |
 | USA, Dual Shock Ver. | SLUS-00748, SLUS-00756 | yes | yes |
-| Japan, first version (Biohazard 2 v1.0) | SLPS-01222, SLPS-01223 | yes | no pause in this version |
+| Japan, first version (Biohazard 2 v1.0) | SLPS-01222, SLPS-01223 | yes | yes, while the status screen is open |
 
-In the Japanese first version **Start** opens a menu instead of pausing, so the clock keeps counting.
+The Japanese first version has no pause screen: **Start** opens the status (inventory) screen. The patch
+freezes the time whenever that screen is open.
 
 ## What you get
 
-- **Start** pauses the game *and* the playtime. The inventory still counts, as before.
+- **Start** pauses the game *and* the playtime. In the USA versions the inventory still counts, as before.
 - `Leon A` in blue or `Claire A` in red, followed by the time in white (`HH:MM:SS`, up to 99 hours).
 - `B` instead of `A` in the second scenario.
 - The Hunk and Tofu minigames show the time only.
@@ -104,7 +105,7 @@ saves work normally.
 | DuckStation, USA | load save, gameplay, pause, inventory (Leon); title screen (Claire) |
 | DuckStation, USA | `B` label and minigame case, by changing the game's value in memory |
 | DuckStation, Dual Shock | title screens (both discs); new game, pause (Leon) |
-| DuckStation, Japan | title screens (both discs); new game (Leon) |
+| DuckStation, Japan | title screens (both discs); new game, frozen time on the status screen (Leon) |
 | Original hardware, CRT TV, USA Claire disc | clock on screen, pause |
 
 Not tested: a complete playthrough, the final boss, a real second scenario, Extreme Battle, and

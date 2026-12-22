@@ -32,6 +32,9 @@ class Disc:
     vblank_counter: int
     start_pause: int
     time_offset: int
+    # Japan v1.0 has no Start pause: Start opens the status screen, so freeze on
+    # that screen's bit instead. Zero means the whole byte is the pause flag.
+    pause_mask: int = 0
 
 
 DISCS = (
@@ -49,10 +52,10 @@ DISCS = (
          0x800783E4, 0x800ABB88, 0x800867CC, 0x800ACCBC, 0x800DFD12, 0x800CE594),
     Disc("japan", 1, "SLPS-01222", 618202032, 262209,
          "c99b51527ec0124d6903a98783e288780e7cef15071a4d0d0f4ce7c578689822",
-         0x80073FBC, 0x800A4AEC, 0x800825C4, 0x800A5C34, 0x800D8852, 0x800C7274),
+         0x80073FBC, 0x800A4AEC, 0x800825C4, 0x800A5C34, 0x800C882D, 0x800C7274, 0x80),
     Disc("japan", 2, "SLPS-01223", 626638656, 265796,
          "58656d7a7d7e966b993b11c270b3fcf80babeb007f71ec0aa1f1a713e32631c2",
-         0x80073F84, 0x800A49FC, 0x8008236C, 0x800A5B30, 0x800D8652, 0x800C707C),
+         0x80073F84, 0x800A49FC, 0x8008236C, 0x800A5B30, 0x800C8635, 0x800C707C, 0x80),
 )
 AUDIO_SIZE = 37396800
 
@@ -100,11 +103,14 @@ def patch_executable(exe: bytes, disc: Disc) -> bytes:
         restore_at,  # lui   at (jump delay)
     )
     routine = start + len(setup)
+    # The "lui at" fills the load delay; a masked flag needs one more instruction.
+    mask = (instruction(12, 2, 2, disc.pause_mask),) if disc.pause_mask else ()  # andi v0
     vblank = words(
         instruction(43, 1, 2, disc.vblank_counter),  # original VBlank counter store
         0x3C020000 | high(disc.start_pause),  # lui   v0
-        instruction(36, 2, 2, disc.start_pause),  # lbu v0, Start pause byte(v0)
+        instruction(36, 2, 2, disc.start_pause),  # lbu v0, pause byte(v0)
         0x3C010000 | high(disc.time_offset),  # lui   at (load delay)
+        *mask,
         0x10400004,  # beq   v0, zero, return
         instruction(35, 1, 2, disc.time_offset),  # lw v0, playtime offset(at)
         0x00000000,  # load delay
@@ -266,10 +272,10 @@ def arguments(description: str, default_output: str) -> argparse.Namespace:
     return parser.parse_args()
 
 
-def build_all(args: argparse.Namespace, games: tuple[str, ...] = ("usa", "dualshock", "japan")) -> None:
+def build_all(args: argparse.Namespace) -> None:
     built = 0
     for disc in DISCS:
-        if disc.game not in games or args.game not in (None, disc.game) or args.disc not in (None, disc.number):
+        if args.game not in (None, disc.game) or args.disc not in (None, disc.number):
             continue
         try:
             print(build_disc(args.source.resolve(), args.output.resolve() / disc.game, disc), flush=True)
@@ -283,8 +289,7 @@ def build_all(args: argparse.Namespace, games: tuple[str, ...] = ("usa", "dualsh
 
 
 def main() -> None:
-    # The Japanese first version has no Start pause, so there is nothing to fix there.
-    build_all(arguments(__doc__, "Pause Timer Patched"), ("usa", "dualshock"))
+    build_all(arguments(__doc__, "Pause Timer Patched"))
 
 
 if __name__ == "__main__":
