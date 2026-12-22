@@ -71,6 +71,21 @@ writes a new `.cue` for every patched disc.
 
 For the pause fix **without** the clock, run `python patch_re2_pause.py` instead.
 
+## Instructions by disc code
+
+The code is printed on the disc label. Run the command, then open or burn the `.cue` in the folder
+shown, inside `Pause and Clock Patched`. The `.cue` names follow Redump-style dump names; if your
+files are named differently, the `.cue` follows your names.
+
+| Disc code | Version | Command | Folder and `.cue` |
+|---|---|---|---|
+| SLUS-00421 | USA, Leon | `python patch_re2_clock.py --game usa --disc 1` | `usa/Disc 1 - SLUS-00421/Resident Evil 2 (USA) (Disc 1).cue` |
+| SLUS-00592 | USA, Claire | `python patch_re2_clock.py --game usa --disc 2` | `usa/Disc 2 - SLUS-00592/Resident Evil 2 (USA) (Disc 2).cue` |
+| SLUS-00748 | Dual Shock, Leon | `python patch_re2_clock.py --game dualshock --disc 1` | `dualshock/Disc 1 - SLUS-00748/Resident Evil 2 - Dual Shock Ver. (USA) (Disc 1) (Leon).cue` |
+| SLUS-00756 | Dual Shock, Claire | `python patch_re2_clock.py --game dualshock --disc 2` | `dualshock/Disc 2 - SLUS-00756/Resident Evil 2 - Dual Shock Ver. (USA) (Disc 2) (Claire).cue` |
+| SLPS-01222 | Japan, Leon | `python patch_re2_clock.py --game japan --disc 1` | `japan/Disc 1 - SLPS-01222/Biohazard 2 (Japan) (Leon-hen) (v1.0) (Disc 1).cue` |
+| SLPS-01223 | Japan, Claire | `python patch_re2_clock.py --game japan --disc 2` | `japan/Disc 2 - SLPS-01223/Biohazard 2 (Japan) (Claire-hen) (v1.0) (Disc 2).cue` |
+
 ## Play in an emulator (DuckStation)
 
 1. **File → Start File** and open the patched `.cue` file (not the `.bin`).
