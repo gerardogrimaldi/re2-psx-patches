@@ -29,13 +29,20 @@ freezes the time whenever that screen is open.
 The time is the game's own playtime, the value stored in your save file and shown at the
 end of the game, not the time of day.
 
+The clock appears only while a game is being played. The title screen, main menus and intro have no
+clock. Pause and the inventory keep it on screen.
+
 | Gameplay | Paused |
 |---|---|
 | ![Leon A during gameplay](docs/images/leon-a-gameplay.png) | ![Paused](docs/images/leon-a-paused.png) |
 | **Inventory** | **Second scenario** |
 | ![Inventory](docs/images/leon-a-inventory.png) | ![Leon B](docs/images/leon-b.png) |
 
-![Claire's title screen](docs/images/claire-a-title.png)
+| Dual Shock Ver. | Main menu: no clock |
+|---|---|
+| ![Dual Shock gameplay](docs/images/dualshock-gameplay.png) | ![Japanese main menu](docs/images/japan-menu-no-clock.png) |
+| **Japan: gameplay** | **Japan: status screen, time frozen** |
+| ![Japanese gameplay](docs/images/japan-gameplay.png) | ![Japanese status screen](docs/images/japan-status-screen.png) |
 
 ## What you need
 
@@ -110,21 +117,23 @@ saves work normally.
 
 | Check | Fix |
 |---|---|
-| Is it on the title screen? | If not, you started the unpatched disc. |
+| Are you on the title screen, a menu or the intro? | Start or load a game: the clock only shows during play. |
 | Did it vanish after loading a save state? | Restart the disc and use **Load Game**. |
 
 ## Tested
 
 | Where | What |
 |---|---|
-| DuckStation, USA | load save, gameplay, pause, inventory (Leon); title screen (Claire) |
+| DuckStation, USA | load save, gameplay, pause, inventory (Leon) |
 | DuckStation, USA | `B` label and minigame case, by changing the game's value in memory |
 | DuckStation, Dual Shock | title screens (both discs); new game, pause (Leon) |
 | DuckStation, Japan | title screens (both discs); new game, frozen time on the status screen (Leon) |
+| DuckStation, all three versions | no clock on menus, clock in a new game (Leon) |
+| Original hardware, Dual Shock and Japan | reported working, before the clock was hidden on menus |
 | Original hardware, CRT TV, USA Claire disc | clock on screen, pause |
 
 Not tested: a complete playthrough, the final boss, a real second scenario, Extreme Battle, and
-Dual Shock or Japanese discs on original hardware.
+hiding the clock on menus on original hardware or on Claire's discs.
 On the CRT, the clock looked blue instead of red and white in one paused opening scene;
 the cause has not been investigated.
 

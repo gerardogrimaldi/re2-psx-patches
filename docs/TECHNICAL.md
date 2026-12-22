@@ -23,6 +23,12 @@ uses for names such as `LeonA`. Character values 12 and 13 are the minigames.
 For real hardware, the code keeps two instructions between reading a division result and
 starting the next division, as the R3000 requires.
 
+## Hiding the clock outside a game
+
+Bit 30 of the game's state word (`0x800c7ce4` USA Leon) is set only while a game is being played.
+The clock routine skips its text when the bit is clear (title screen, main menus, intro, after
+game over). The address for each disc is `state` in `VARIANTS`.
+
 ## Addresses
 
 The table lists the first USA version. The other versions use the same routines at different

@@ -5,22 +5,22 @@ import struct
 import patch_re2_pause as base
 
 
-COLOR_CODE = 0x1A0
+COLOR_CODE = 0x1BC
 
-def variant_for(space, hook, draw, print_text, color_hook, name, flags, saved=None):
+def variant_for(space, hook, draw, print_text, color_hook, name, flags, state_gap=0x4B00):
     # The character byte and the saved playtime sit at fixed distances below the flags word.
     color, time_x = (0x64F07840, 85) if name == 'Leon' else (0x644040F0, 94)
     return dict(space=space, hook=hook, draw=draw, print_text=print_text, color_hook=color_hook,
                 color=color, name=name, time_x=time_x, flags=flags,
-                character=flags - 0x0A, saved=flags - 0x14)
+                character=flags - 0x0A, saved=flags - 0x14, state=flags - state_gap)
 
 
 # Keyed by serial. "space" is the end of the program's BSS, where its heap starts.
 VARIANTS = {
     'SLUS-00421': variant_for(0x800E0AB0, 0x8002A8D0, 0x8002F620, 0x8002EE40, 0x80030DAC, 'Leon', 0x800CC7E4),
     'SLUS-00592': variant_for(0x800E0870, 0x8002A880, 0x8002F5EC, 0x8002EE0C, 0x80030D78, 'Claire', 0x800CC5AC),
-    'SLUS-00748': variant_for(0x800EAEA8, 0x8002B440, 0x8003022C, 0x8002FA28, 0x800318FC, 'Leon', 0x800D46B8),
-    'SLUS-00756': variant_for(0x800EAE60, 0x8002B440, 0x80030248, 0x8002FA44, 0x80031918, 'Claire', 0x800D4670),
+    'SLUS-00748': variant_for(0x800EAEA8, 0x8002B440, 0x8003022C, 0x8002FA28, 0x800318FC, 'Leon', 0x800D46B8, 0x4B44),
+    'SLUS-00756': variant_for(0x800EAE60, 0x8002B440, 0x80030248, 0x8002FA44, 0x80031918, 'Claire', 0x800D4670, 0x4B44),
     'SLPS-01222': variant_for(0x800E15E0, 0x8002A878, 0x8002F5B4, 0x8002EDD4, 0x80030D40, 'Leon', 0x800CD30C),
     'SLPS-01223': variant_for(0x800E13E0, 0x8002A828, 0x8002F580, 0x8002EDA0, 0x80030D0C, 'Claire', 0x800CD114),
 }
@@ -73,8 +73,14 @@ def build_clock(disc):
              add(12, 12, 48), add(13, 13, 48),
              instruction(40, 9, 12, offset), instruction(40, 9, 13, offset + 1))
 
-    emit(add(29, 29, -40), store(31, 29, 36),
-         lui(8, base.high(disc.vblank_counter)), load(8, 8, disc.vblank_counter),
+    emit(add(29, 29, -40), store(31, 29, 36))
+    # Bit 30 of the game's state word is set only while a game is being played.
+    # It is clear on the title screen, main menus and intro: draw no clock there.
+    emit(lui(8, base.high(variant['state'])), load(10, 8, variant['state']), 0,
+         register(0, 10, 10, 0) | (1 << 6))  # sll t2, t2, 1
+    hidden = len(ops)
+    emit(0, 0)  # bgez t2, the original draw call
+    emit(lui(8, base.high(disc.vblank_counter)), load(8, 8, disc.vblank_counter),
          lui(9, base.high(disc.time_offset)), load(9, 9, disc.time_offset),
          lui(10, base.high(variant['saved'])), load(10, 10, variant['saved']), 0,
          register(8, 9, 8, 35), register(8, 10, 8, 33),
@@ -112,6 +118,7 @@ def build_clock(disc):
     emit(add(4, 0, variant['time_x']))
     ops[branch] = instruction(5, 10, 0, len(ops) - branch - 1)
     show(text)
+    ops[hidden] = instruction(1, 10, 1, len(ops) - hidden - 1)
     emit(jump(3, variant['draw']), 0, load(31, 29, 36), 0,
          add(29, 29, 40), register(31, 0, 0, 8), 0)
     code = base.words(*ops)
