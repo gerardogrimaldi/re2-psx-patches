@@ -15,3 +15,17 @@
 !docs/images/
 !docs/images/*.png
 !docs/images/*.jpg
+!notes/
+!notes/*.md
+!research/
+!research/fast-doors/
+!research/fast-doors/all-discs/
+!research/fast-doors/all-discs/*.py
+!research/fast-doors/all-discs/*.md
+!research/fast-doors/all-discs/lab-settings.ini
+!research/fast-doors/all-discs/src/
+!research/fast-doors/all-discs/src/*.py
+!research/fast-doors/all-discs/src/*.sh
+!research/fast-doors/all-discs/src/*.ps1
+!research/fast-doors/all-discs/src/*.md
+!research/fast-doors/all-discs/src/flags.json

@@ -1,0 +1,1 @@
+(LAB=lab2 timeout 70 python fs.py f2.json @fast $1 '103>200' '200>202' '200>20A' '20A>20C') > o2.txt 2>&1 & (LAB=lab3 timeout 70 python fs.py f3.json @fast $1 '201>204' '204>205' '205>206') > o3.txt 2>&1 & (LAB=lab4 timeout 70 python fs.py f4.json @fast $1 '205>207' '200>103' '200>201') > o4.txt 2>&1 & wait; cat o2.txt o3.txt o4.txt

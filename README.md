@@ -188,7 +188,7 @@ hiding the clock on menus on original hardware or on Claire's discs.
 On the CRT, the clock looked blue instead of red and white in one paused opening scene;
 the cause has not been investigated.
 
-Technical details are in [docs/TECHNICAL.md](docs/TECHNICAL.md).
+Technical details are in [docs/TECHNICAL.md](docs/TECHNICAL.md). The working notes and research tools are in [notes](notes/README.md).
 
 ## Legal
 
