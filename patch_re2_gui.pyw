@@ -27,6 +27,15 @@ PATCHES = {
     "clock": ("patch_re2_clock.py", "Pause and Clock Patched", "Pause fix + clock"),
     "pause": ("patch_re2_pause.py", "Pause Timer Patched", "Pause fix only"),
 }
+# what each choice does, shown under it
+ABOUT = {
+    "doors": "Doors load in about 2 seconds instead of 7. FAST DOORS ON/OFF on the Option screen.\n"
+             "Has everything below. Bigger discs: use xStation or an emulator, most do not fit a CD-R.",
+    "clock": "Start pause stops the playtime. Your character and playtime show at the bottom left.\n"
+             "CLOCK ON/OFF on the Option screen, where the time also stops.",
+    "pause": "Only stops the playtime while the game is paused. Nothing new on screen.\n"
+             "Japanese first version: the time stops on the status screen.",
+}
 QUIET = {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)}
 
 
@@ -49,7 +58,7 @@ class Window:
             except tk.TclError:
                 pass
         scale = root.winfo_fpixels("1i") / 96
-        root.minsize(int(640 * scale), int(620 * scale))
+        root.minsize(int(640 * scale), int(600 * scale))
 
         self.source = tk.StringVar(value=str(base.HERE / "dumped roms"))
         self.patch = tk.StringVar(value="clock")
@@ -84,6 +93,8 @@ class Window:
             button = ttk.Radiobutton(choice, text=label, value=key, variable=self.patch,
                                      command=self.patch_changed)
             button.pack(anchor="w")
+            ttk.Label(choice, text=ABOUT[key], foreground="#555555", justify="left").pack(
+                anchor="w", padx=(int(24 * scale), 0), pady=(0, 6))
             self.choices.append(button)
 
         saved = self.folder_row(page, 3, "4. Folder for the new discs (your dumps are not changed)",
@@ -99,7 +110,7 @@ class Window:
         self.progress.grid(row=0, column=1, sticky="ew")
         ttk.Button(actions, text="Open folder", command=self.open_output).grid(row=0, column=2, padx=(8, 0))
 
-        self.log = tk.Text(page, height=10, state="disabled", wrap="word")
+        self.log = tk.Text(page, height=4, state="disabled", wrap="word")
         self.log.grid(row=5, column=0, sticky="nsew")
 
         root.protocol("WM_DELETE_WINDOW", self.close)
