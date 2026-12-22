@@ -64,6 +64,10 @@ Open **Option** from the main menu, or press **Select** during the game.
 A door takes about 2 seconds instead of about 7. Instead of reading about ten files one by one, the
 game reads everything a door needs in one go, and the door opens faster.
 
+| Option screen, fast doors on | Fast doors off |
+|---|---|
+| ![FAST DOORS ON](docs/images/option-fast-doors-on.png) | ![FAST DOORS OFF](docs/images/option-fast-doors-off.png) |
+
 ```powershell
 python patch_re2_doors.py
 ```
