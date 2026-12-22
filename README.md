@@ -1,9 +1,11 @@
-# Resident Evil 2 / Biohazard 2 (PS1): pause fix and on-screen playtime clock
+# Resident Evil 2 / Biohazard 2 (PS1): pause fix, playtime clock and fast doors
 
 In the original game the playtime keeps running while you are paused. This patch freezes it,
 and adds a clock at the bottom left of the screen showing who you play, which run it is,
 and your playtime. The **Option** screen gets a `CLOCK ON/OFF` line and no longer
 counts as playtime.
+
+A second, experimental builder also makes the [doors load much faster](#fast-doors-experimental).
 
 ![Original PlayStation on a CRT TV](docs/images/crt-clock.jpg)
 
@@ -57,12 +59,43 @@ Open **Option** from the main menu, or press **Select** during the game.
 | **Japan: gameplay** | **Japan: status screen, time frozen** |
 | ![Japanese gameplay](docs/images/japan-gameplay.png) | ![Japanese status screen](docs/images/japan-status-screen.png) |
 
+## Fast doors (experimental)
+
+A door takes about 2 seconds instead of about 7. Instead of reading about ten files one by one, the
+game reads everything a door needs in one go, and the door opens faster.
+
+```powershell
+python patch_re2_doors.py
+```
+
+The discs appear in `Fast Doors`, one folder per version. They include the pause fix and the clock,
+and the same `--game`, `--disc`, `--source` and `--output` options work. Building takes about 10
+seconds per disc.
+
+- The **Option** screen gets a second line, `FAST DOORS ON/OFF`, under `CLOCK`. It is `ON` again
+  after you turn the console off. `OFF` gives the game's own doors.
+- **Only briefly tried on an original PlayStation** (with xStation): the first minutes of all eight
+  discs, with movies, sound and the `ON`/`OFF` switch. The door tests below ran in DuckStation at
+  normal disc speed.
+- The new discs are bigger. Use an emulator or a drive emulator such as xStation. Only the first
+  version's Leon discs (SLUS-00421, SLPS-01222) still fit on an 80 minute CD-R.
+- Saves on the memory card work as before. Do not load save states made on another disc.
+
+| Discs | Door tests in DuckStation |
+|---|---|
+| USA, Leon and Claire | every door passed, except the three around one room that cannot be tested |
+| Japan first version, Leon and Claire | the same |
+| USA Dual Shock, Leon | first two areas only; the later areas are **not tested** |
+| USA Dual Shock, Claire, and Japan Dual Shock | discs build and pass the file checks; **doors not tested** |
+
+If a door freezes the game, restart, set `FAST DOORS` to `OFF` and please report the disc and the room.
+
 ## What you need
 
 - Your own dumps (BIN/CUE, raw) of one or more supported versions.
   This repository contains **no game data**, and none will be provided.
 - Python 3.10 or newer. No extra packages.
-- About 1.4 GB of free space for each version you patch.
+- About 1.4 GB of free space for each version you patch (about 3 GB while building fast doors).
 
 ## Build the patched discs
 

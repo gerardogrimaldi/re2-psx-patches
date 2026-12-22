@@ -68,3 +68,37 @@ is open.
 | Main-loop hook | `0x8002a8d0` | `0x8002a880` |
 | Text function | `0x8002ee40` | `0x8002ee0c` |
 | Color hook | `0x80030dac` | `0x80030d78` |
+
+## Fast doors
+
+Built by `patch_re2_doors.py` with the scripts in `fastdoors/`, on top of the pause and clock patch.
+
+### Where the original loses the time
+A fixed wait of 90 frames for the music fade and a 31 frame black fade; about ten files per door,
+each with its own seek, pause and restart; a door animation of fixed length; and the room's picture
+read only after the animation.
+
+### What changes
+- **One read per door.** Each door has a list of the files it needs, packed (LZ) in the order the
+  game asks for them. It is read as one stream into a ring in memory. The game's file reader is
+  hooked: listed files are unpacked from the ring to their place, other files are read as before.
+- **Disc order.** A room's pictures are followed by the doors leaving that room, so the drive hardly
+  seeks. Other files are unchanged, only moved; the game's file table and the ISO directory follow.
+- **No waiting.** The 90 frame wait is gone, the fades are shorter, and the picture loads during the door.
+- **Animation speed per door** (1 to 4 steps a frame), so the door is open when the room is ready.
+
+Each sector's own position is checked, and each file is checked with the game's own check byte.
+If that fails, the game reads the file the normal way.
+
+The new code and the door table sit in functions the game never calls. `FAST DOORS OFF` writes the
+game's own instructions back; only the disc order stays different. It does not call the BIOS
+`FlushCache`: on a real console that call froze the game. The 4 KB instruction cache is refilled
+many times before a changed place runs again.
+The reserve after the program grows from 0x600 to 0xD00 bytes, for the second Option row and its
+own letter buffers (the game's buffer holds only 90 letters a frame).
+
+### Per disc
+`fastdoors/profiles.json` holds, for each disc, the addresses that correspond to the ones used in
+the code for USA Leon (SLUS-00421), plus a few file numbers. The Dual Shock discs also differ in the
+file reader (`reader`, `vab`). It contains no game data. `flags.json` holds story flags read from a
+game in progress; they decide which enemies a door has to load.

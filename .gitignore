@@ -6,6 +6,10 @@
 !patch_re2_pause.py
 !patch_re2_clock.py
 !patch_re2_option.py
+!patch_re2_doors.py
+!fastdoors/
+!fastdoors/*.py
+!fastdoors/*.json
 !docs/
 !docs/TECHNICAL.md
 !docs/images/
