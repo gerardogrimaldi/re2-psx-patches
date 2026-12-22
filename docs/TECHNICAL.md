@@ -25,6 +25,10 @@ starting the next division, as the R3000 requires.
 
 ## Addresses
 
+The table lists the first USA version. The other versions use the same routines at different
+addresses; they are in `DISCS` in `patch_re2_pause.py` and `VARIANTS` in `patch_re2_clock.py`.
+The Japanese first version has no Start pause.
+
 | | Leon, SLUS-00421 | Claire, SLUS-00592 |
 |---|---|---|
 | VBlank counter | `0x800a5110` | `0x800a4fc4` |

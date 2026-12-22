@@ -1,23 +1,28 @@
 """Build patched copies with the Start-pause fix and the on-screen playtime clock."""
 
-import argparse
 import struct
-from pathlib import Path
 
 import patch_re2_pause as base
 
 
 COLOR_CODE = 0x1A0
 
+def variant_for(space, hook, draw, print_text, color_hook, name, flags, saved=None):
+    # The character byte and the saved playtime sit at fixed distances below the flags word.
+    color, time_x = (0x64F07840, 85) if name == 'Leon' else (0x644040F0, 94)
+    return dict(space=space, hook=hook, draw=draw, print_text=print_text, color_hook=color_hook,
+                color=color, name=name, time_x=time_x, flags=flags,
+                character=flags - 0x0A, saved=flags - 0x14)
+
+
+# Keyed by serial. "space" is the end of the program's BSS, where its heap starts.
 VARIANTS = {
-    1: dict(space=0x800E0AB0, hook=0x8002A8D0, draw=0x8002F620,
-            print_text=0x8002EE40, color_hook=0x80030DAC,
-            color=0x64F07840, saved=0xC7D0,
-            name='Leon', time_x=85, character=0xC7DA, flags=0xC7E4),
-    2: dict(space=0x800E0870, hook=0x8002A880, draw=0x8002F5EC,
-            print_text=0x8002EE0C, color_hook=0x80030D78,
-            color=0x644040F0, saved=0xC598,
-            name='Claire', time_x=94, character=0xC5A2, flags=0xC5AC),
+    'SLUS-00421': variant_for(0x800E0AB0, 0x8002A8D0, 0x8002F620, 0x8002EE40, 0x80030DAC, 'Leon', 0x800CC7E4),
+    'SLUS-00592': variant_for(0x800E0870, 0x8002A880, 0x8002F5EC, 0x8002EE0C, 0x80030D78, 'Claire', 0x800CC5AC),
+    'SLUS-00748': variant_for(0x800EAEA8, 0x8002B440, 0x8003022C, 0x8002FA28, 0x800318FC, 'Leon', 0x800D46B8),
+    'SLUS-00756': variant_for(0x800EAE60, 0x8002B440, 0x80030248, 0x8002FA44, 0x80031918, 'Claire', 0x800D4670),
+    'SLPS-01222': variant_for(0x800E15E0, 0x8002A878, 0x8002F5B4, 0x8002EDD4, 0x80030D40, 'Leon', 0x800CD30C),
+    'SLPS-01223': variant_for(0x800E13E0, 0x8002A828, 0x8002F580, 0x8002EDA0, 0x80030D0C, 'Claire', 0x800CD114),
 }
 
 
@@ -34,7 +39,7 @@ def jump(op, address):
 
 
 def build_clock(disc):
-    variant = VARIANTS[disc.number]
+    variant = VARIANTS[disc.serial]
     start = variant['space']
     # The label and the time are printed separately: only the label's position
     # matches the color hook, so the time keeps the font's normal white.
@@ -69,9 +74,9 @@ def build_clock(disc):
              instruction(40, 9, 12, offset), instruction(40, 9, 13, offset + 1))
 
     emit(add(29, 29, -40), store(31, 29, 36),
-         lui(8, 0x800A), load(8, 8, disc.vblank_counter),
-         lui(9, 0x800C), load(9, 9, disc.time_offset),
-         lui(10, 0x800D), load(10, 10, variant['saved']), 0,
+         lui(8, base.high(disc.vblank_counter)), load(8, 8, disc.vblank_counter),
+         lui(9, base.high(disc.time_offset)), load(9, 9, disc.time_offset),
+         lui(10, base.high(variant['saved'])), load(10, 10, variant['saved']), 0,
          register(8, 9, 8, 35), register(8, 10, 8, 33),
          add(11, 0, 60), division(8, 11), 0, 0,
          # R3000: keep two instructions between mflo/mfhi and the next divide.
@@ -85,7 +90,7 @@ def build_clock(disc):
     digit(24, 3)
     digit(14, 6)
     # Run letter: bit 30 of the flags word is set in the second (B) scenario.
-    emit(lui(8, 0x800D), load(10, 8, variant['flags']), lui(11, 0x4000),
+    emit(lui(8, base.high(variant['flags'])), load(10, 8, variant['flags']), lui(11, 0x4000),
          register(10, 11, 10, 36), register(0, 10, 10, 43), add(10, 10, ord('A')),
          lui(8, (label + 0x8000) >> 16),
          instruction(40, 8, 10, label + len(prefix) - 1))
@@ -98,7 +103,7 @@ def build_clock(disc):
 
     # Characters 12 and 13 are the Hunk and Tofu minigames: show the time only,
     # one pixel right of the colored position so that it stays white.
-    emit(lui(8, 0x800D), instruction(36, 8, 10, variant['character']), 0, add(10, 10, -12),
+    emit(lui(8, base.high(variant['character'])), instruction(36, 8, 10, variant['character']), 0, add(10, 10, -12),
          instruction(11, 10, 10, 2))
     branch = len(ops)
     emit(0, add(4, 0, 13))
@@ -140,7 +145,7 @@ original_patch = base.patch_executable
 
 def combined_patch(exe, disc):
     result = bytearray(original_patch(exe, disc))
-    variant = VARIANTS[disc.number]
+    variant = VARIANTS[disc.serial]
 
     def offset(address):
         return base.PAYLOAD_SIZE + address - base.TEXT_ADDRESS
@@ -167,19 +172,9 @@ def combined_patch(exe, disc):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--source', type=Path, default=base.HERE / 'dumped roms',
-                        help='Folder with your own BIN/CUE dumps.')
-    parser.add_argument('--disc', type=int, choices=(1, 2), help='Build one disc. Default builds both.')
-    parser.add_argument('--output', type=Path, default=base.HERE / 'Pause and Clock Patched')
-    args = parser.parse_args()
+    args = base.arguments(__doc__, 'Pause and Clock Patched')
     base.patch_executable = combined_patch
-    try:
-        for disc in base.DISCS:
-            if args.disc is None or disc.number == args.disc:
-                print(base.build_disc(args.source.resolve(), args.output.resolve(), disc), flush=True)
-    except (OSError, ValueError) as exc:
-        parser.exit(1, f'{exc}\n')
+    base.build_all(args)
 
 
 if __name__ == '__main__':
