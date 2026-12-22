@@ -40,8 +40,6 @@ clock. Pause and the inventory keep it on screen.
 
 Open **Option** from the main menu, or press **Select** during the game.
 
-![CLOCK on the Dual Shock Option screen](docs/images/option-clock.png)
-
 - `CLOCK` sits above `RESET`. Press the confirm button, or left or right, to switch it
   (confirm is Cross on the USA discs and Circle on the Japanese ones).
 - The playtime is stopped for as long as the Option screen is open.
