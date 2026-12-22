@@ -7,6 +7,8 @@
 !patch_re2_clock.py
 !patch_re2_option.py
 !patch_re2_doors.py
+!patch_re2_gui.pyw
+!app.ico
 !fastdoors/
 !fastdoors/*.py
 !fastdoors/*.json

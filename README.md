@@ -103,6 +103,14 @@ If a door freezes the game, restart, set `FAST DOORS` to `OFF` and please report
 - Python 3.10 or newer. No extra packages.
 - About 1.4 GB of free space for each version you patch (about 3 GB while building fast doors).
 
+## The easy way: a window
+
+Put your dumps in `dumped roms` (step 2 below) and double click **`patch_re2_gui.pyw`**. It shows which
+discs it found: tick the ones you want, choose what to add, and press **Build**. It uses only what
+comes with Python. The command line below does the same.
+
+![The patcher window](docs/images/patcher-window.png)
+
 ## Build the patched discs
 
 1. Download this repository.
@@ -199,5 +207,5 @@ Technical details are in [docs/TECHNICAL.md](docs/TECHNICAL.md). The working not
 ## Legal
 
 This is an unofficial fan project, not affiliated with or endorsed by Capcom or Sony.
-Resident Evil is a trademark of Capcom. Screenshots and photos of my own gameplay are shown to document the patch.
+Resident Evil is a trademark of Capcom. The window icon (`app.ico`) is Capcom's artwork. Screenshots and photos of my own gameplay are shown to document the patch.
 Use it only with discs you own, and do not share patched disc images.
