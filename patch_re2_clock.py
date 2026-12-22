@@ -1,4 +1,5 @@
-"""Build patched copies with the Start-pause fix and the on-screen playtime clock."""
+"""Build patched copies with the Start-pause fix, the on-screen playtime clock
+and the CLOCK ON/OFF row on the Option screen."""
 
 import struct
 
@@ -180,7 +181,9 @@ def combined_patch(exe, disc):
 
 def main():
     args = base.arguments(__doc__, 'Pause and Clock Patched')
-    base.patch_executable = combined_patch
+    import patch_re2_option as option
+    base.patch_executable = option.patch_executable
+    base.plan_changes = option.plan_changes
     base.build_all(args)
 
 

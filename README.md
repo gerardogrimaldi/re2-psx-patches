@@ -2,7 +2,8 @@
 
 In the original game the playtime keeps running while you are paused. This patch freezes it,
 and adds a clock at the bottom left of the screen showing who you play, which run it is,
-and your playtime.
+and your playtime. The **Option** screen gets a `CLOCK ON/OFF` line and no longer
+counts as playtime.
 
 ![Original PlayStation on a CRT TV](docs/images/crt-clock.jpg)
 
@@ -31,6 +32,17 @@ end of the game, not the time of day.
 
 The clock appears only while a game is being played. The title screen, main menus and intro have no
 clock. Pause and the inventory keep it on screen.
+
+## The CLOCK line on the Option screen
+
+Open **Option** from the main menu, or press **Select** during the game.
+
+![CLOCK on the Dual Shock Option screen](docs/images/option-clock.png)
+
+- `CLOCK` sits above `RESET`. Press the confirm button, or left or right, to switch it
+  (confirm is Cross on the USA discs and Circle on the Japanese ones).
+- The playtime is stopped for as long as the Option screen is open.
+- The choice is not saved: the clock is `ON` again after you turn the console off.
 
 | Gameplay | Paused |
 |---|---|
@@ -118,6 +130,7 @@ saves work normally.
 | Check | Fix |
 |---|---|
 | Are you on the title screen, a menu or the intro? | Start or load a game: the clock only shows during play. |
+| Is `CLOCK` set to `OFF` on the Option screen? | Set it to `ON`. |
 | Did it vanish after loading a save state? | Restart the disc and use **Load Game**. |
 
 ## Tested
@@ -129,10 +142,11 @@ saves work normally.
 | DuckStation, Dual Shock | title screens (both discs); new game, pause (Leon) |
 | DuckStation, Japan | title screens (both discs); new game, frozen time on the status screen (Leon) |
 | DuckStation, all three versions | no clock on menus, clock in a new game (Leon) |
+| DuckStation, all three versions (Leon) | `CLOCK` line, time stopped on the Option screen |
 | Original hardware, Dual Shock and Japan | reported working, before the clock was hidden on menus |
 | Original hardware, CRT TV, USA Claire disc | clock on screen, pause |
 
-Not tested: a complete playthrough, the final boss, a real second scenario, Extreme Battle, and
+Not tested: the `CLOCK` line on original hardware or on Claire's discs, a complete playthrough, the final boss, a real second scenario, Extreme Battle, and
 hiding the clock on menus on original hardware or on Claire's discs.
 On the CRT, the clock looked blue instead of red and white in one paused opening scene;
 the cause has not been investigated.

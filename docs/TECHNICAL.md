@@ -29,6 +29,25 @@ Bit 30 of the game's state word (`0x800c7ce4` USA Leon) is set only while a game
 The clock routine skips its text when the bit is clear (title screen, main menus, intro, after
 game over). The address for each disc is `state` in `VARIANTS`.
 
+## The CLOCK line and the stopped time on the Option screen
+
+`patch_re2_option.py` hooks `COMMON/BIN/CONFIG.BIN` (LBA 25) in four places: the list's input,
+the row highlight, the choice of word list and the end of the row loop. The last one draws the
+`CLOCK` row and its `ON`/`OFF` word with the screen's own font. The new code, two row records
+and the words live in the heap reserve, which is now 1536 bytes. The other rows are moved to
+make room.
+
+The game keeps a direction "newly pressed" for several frames, so the input code acts on it once.
+
+The end of the row loop runs once a frame. It adds the frames since the screen was last drawn
+to the playtime start offset, unless the pause routine is already doing so. A gap of 16 frames
+or more means the screen was closed in between.
+
+There are three builds of the screen (USA, Dual Shock, Japan); their addresses are `USA`,
+`DUAL_SHOCK` and `JAPAN` in that file, and the per-disc ones are in its `DISCS`. Dual Shock loads it at `0x801bfa18`, the others at `0x801bf218`.
+On Dual Shock a hook on the instruction that reads the cursor stopped the screen from loading,
+for a reason not found; the hook sits eight instructions later.
+
 ## Addresses
 
 The table lists the first USA version. The other versions use the same routines at different
