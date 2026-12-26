@@ -4,7 +4,7 @@ Shows the next item's picture and where to get it, on discs with the clock, fast
 doors and a HINTS ON/OFF line on the Option screen. The routes are in routes.py.
 Pictures are read from your own disc while building; none are stored here.
 
-    python local/hint/build.py [new folder]       (default "dumped roms/Hint Test 8")
+    python local/hint/build.py [new folder]       (default "dumped roms/Hint Test 9")
 """
 import shutil
 import struct
@@ -22,12 +22,13 @@ import patch_re2_clock as clock          # noqa: E402
 import patch_re2_option as option        # noqa: E402
 import patch_re2_pause as base           # noqa: E402
 from fastdoors.disc import Track         # noqa: E402
-from routes import ROUTES, ANY, EVENT, ITEM, GONE, DOOR, HAVE, LATE, STAGE, FLAG3   # noqa: E402
+from routes import ROUTES, BRING, NEVER, ANY, EVENT, ITEM, GONE, DOOR, HAVE, LATE, STAGE, FLAG3   # noqa: E402
 
 RESERVE = 0xF000                          # heap bytes for clock, menu lines and hint
 # Offsets from the start of that area (the Option screen code is at 0x4500..0x4C00).
 CODE_AT, TABLE_AT, STRINGS_AT, CACHE_AT, PACKETS_AT, PICTURES_AT = 0x1100, 0x1900, 0x1D00, 0x3500, 0x4C00, 0x6640
 FRAME_AT = 0xD400                         # the silver frame, one set of packets per screen page
+NEEDS_AT, NAMES_AT = 0xE800, 0xEB00       # what each step needs carried, and the warning lines
 HIDDEN_AT = 0x5F9                         # set by HINTS OFF on the Option screen
 
 # Game memory. The USA disc 1 program keeps the same variables 0x238 higher.
@@ -47,6 +48,7 @@ ROW, HALF = 40, 20                        # picture width, pixels per packet
 NODES, NODE = 60, 56                      # 30 rows x 2 halves; tag + 13 words
 COPY = NODES * NODE
 LEFT, TOP, TEXT_X = 16, 15, 66
+WARN_Y, WARN_COLOUR = TOP + 31, 0x6430B0F0      # third line, and its colour (command, B, G, R)
 EDGE, ROUND = 4, 6                        # frame width and outer corner radius, pixels
 PICTURE = 32 + 600                        # 16 colours, then 40x30 at half a byte each
 
@@ -81,6 +83,14 @@ def steps_of(serial):
     (first, who1), (second, who2) = ROUTES[serial]
     rows = [(row, who1) for row in first] + [(row, who2) for row in second]
     return rows, len(first), len(rows)
+
+
+def needs_of(serial):
+    """(step, item, unless kind, unless number, text number) rows and the warning lines."""
+    texts = sorted({BRING[item] for row, _ in steps_of(serial)[0] for item, _ in row[7]})
+    needs = [(index, item, kind, n, texts.index(BRING[item]))
+             for index, (row, _) in enumerate(steps_of(serial)[0]) for item, (kind, n) in row[7]]
+    return needs, texts
 
 
 def icons_of(serial):
@@ -144,6 +154,23 @@ def build_code(serial, original_target):
         ('addu', 's1', 's0', 'zero'),
         *print_line(TOP + 1, 0),
         *print_line(TOP + 16, 24),
+        # A third line when something this step needs is not carried.
+        *address('s2', space + NEEDS_AT),
+        'need',
+        ('lbu', 't0', 0, 's2'), ('addiu', 't1', 'zero', 0xFF), ('beq', 't0', 't1', 'run'), ('nop',),
+        ('bne', 't0', 's1', 'next'), ('nop',),
+        ('addiu', 'a0', 'zero', HAVE), ('lbu', 'a1', 1, 's2'), ('jal', 'met'), ('nop',),
+        ('bne', 'v0', 'zero', 'next'), ('nop',),
+        ('lbu', 'a0', 2, 's2'), ('lbu', 'a1', 3, 's2'), ('addiu', 't0', 'zero', NEVER),
+        ('beq', 'a0', 't0', 'warn'), ('nop',), ('jal', 'met'), ('nop',), ('bne', 'v0', 'zero', 'next'), ('nop',),
+        'warn',
+        ('lbu', 't0', 4, 's2'), ('addiu', 'a0', 'zero', TEXT_X), ('addiu', 'a1', 'zero', WARN_Y),
+        ('sll', 't1', 't0', 4), ('sll', 't0', 't0', 3), ('addu', 't0', 't0', 't1'),     # text * 24
+        *address('t1', space + NAMES_AT), ('addu', 't0', 't0', 't1'), ('sw', 't0', 16, 'sp'),
+        ('addu', 'a2', 'zero', 'zero'), ('jal', PRINT), ('addiu', 'a3', 'zero', 0x4000),
+        ('j', 'run'), ('nop',),
+        'next',
+        ('j', 'need'), ('addiu', 's2', 's2', 8),
         # The clock, its menu code and the game's own message drawing.
         'run',
         ('jal', original_target), ('nop',),
@@ -191,6 +218,14 @@ def build_code(serial, original_target):
         'exit',
         ('lw', 's3', 20, 'sp'), ('lw', 's2', 24, 'sp'), ('lw', 'ra', 36, 'sp'), ('lw', 's0', 32, 'sp'), ('lw', 's1', 28, 'sp'), ('nop',),
         ('jr', 'ra'), ('addiu', 'sp', 'sp', 40),
+        # The glyph renderer asks for a colour, t3 holding where the line was printed:
+        # amber for the warning line, anything else goes on to the clock's own check.
+        'colour',
+        ('lui', 'a2', WARN_Y), ('ori', 'a2', 'a2', TEXT_X), ('bne', 't3', 'a2', 'plain'), ('nop',),
+        ('lui', 'a2', WARN_COLOUR >> 16), ('j', clock.VARIANTS[serial]['color_hook'] + 8),
+        ('ori', 'a2', 'a2', WARN_COLOUR & 0xFFFF),
+        'plain',
+        ('j', space + clock.COLOR_CODE), ('nop',),
         # met(a0 = kind, a1 = number) -> v0 is 1 when true
         'met',
         ('addiu', 't0', 'zero', GONE), ('beq', 'a0', 't0', 'gone'), ('addiu', 't0', 'zero', HAVE),
@@ -340,20 +375,28 @@ def add_hint(result, disc, pictures):
     word = struct.unpack_from('<I', result, hook)[0]
     code, labels = build_code(serial, 0x80000000 | ((word & 0x03FFFFFF) << 2))
     table = b''.join(struct.pack('<8B', *done, *or1, *or2, icons.index(picture), flags | who << 1)
-                     for (done, or1, or2, picture, flags, _, _), who in rows)
+                     for (done, or1, or2, picture, flags, _, _, _), who in rows)
     # the game's font has other signs where ASCII has punctuation
-    assert all(len(line) < 23 and line.replace(' ', '').isalnum() for row, _ in rows for line in row[5:])
+    needs, warnings = needs_of(serial)
+    assert all(len(line) < 23 and line.replace(' ', '').isalnum()
+               for line in [line for row, _ in rows for line in row[5:7]] + warnings)
+    need_data = b''.join(struct.pack('<5B3x', *entry) for entry in needs) + bytes([0xFF]) * 8
+    name_data = b''.join(line.encode('ascii').ljust(24, b'\0') for line in warnings)
     frame_data, frame_size, _ = frames(space)
     frame_starts = (space + FRAME_AT, space + FRAME_AT + frame_size)
-    text = b''.join(line.encode('ascii').ljust(24, b'\0') for row, _ in rows for line in row[5:])
+    text = b''.join(line.encode('ascii').ljust(24, b'\0') for row, _ in rows for line in row[5:7])
     blocks = ((CODE_AT, base.words(*code), TABLE_AT), (TABLE_AT, table, STRINGS_AT),
               (STRINGS_AT, text, CACHE_AT), (PACKETS_AT, packets(space + PACKETS_AT, frame_starts), PICTURES_AT),
-              (PICTURES_AT, pictures, FRAME_AT), (FRAME_AT, frame_data, RESERVE))
+              (PICTURES_AT, pictures, FRAME_AT), (FRAME_AT, frame_data, NEEDS_AT),
+              (NEEDS_AT, need_data, NAMES_AT), (NAMES_AT, name_data, RESERVE))
     for at, data, limit in blocks:
         if at + len(data) > limit:
             raise ValueError(f'Block at +{at:#x} is too big')
         result[offset(space + at):offset(space + at) + len(data)] = data
     result[hook:hook + 4] = base.words(clock.jump(3, labels['main']))
+    colour = offset(clock.VARIANTS[serial]['color_hook'])
+    assert result[colour:colour + 4] == base.words(clock.jump(2, space + clock.COLOR_CODE))
+    result[colour:colour + 4] = base.words(clock.jump(2, labels['colour']))
     setup = offset(disc.crt_setup + 12)
     # ori, not addiu: addiu would read a number this big as negative. v1 is the end
     # of the program's BSS (space), so this only works while the two share no bits.
@@ -363,7 +406,7 @@ def add_hint(result, disc, pictures):
 
 def main():
     import patch_re2_doors as doors
-    output = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'dumped roms' / 'Hint Test 8'
+    output = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'dumped roms' / 'Hint Test 9'
     prepare = doors.prepare
 
     def prepare_with_hint(work, *rest):

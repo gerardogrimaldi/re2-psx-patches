@@ -24,11 +24,11 @@ Only the plain USA discs. Not Dual Shock, not Japan.
 
 ## Build
 
-    python local/hint/build.py "dumped roms/Hint Test 9"
+    python local/hint/build.py "dumped roms/Hint Test 10"
 
 Needs `dumped roms\Resident Evil 2 (USA)\`. Makes `<folder>\usa\Disc 1 - ...` and `Disc 2 - ...`.
-It refuses an existing disc folder. Newest build: `dumped roms\Hint Test 8\`
-(6 had a flickering picture, 7 has no frame).
+It refuses an existing disc folder. Newest build: `dumped roms\Hint Test 9\`
+(6 had a flickering picture, 7 has no frame, 8 has no carry warnings).
 
 | File | What is in it |
 |---|---|
@@ -123,6 +123,27 @@ screen bit (14) is clear.
 | draw setup of buffer 0 (152 bytes a buffer) | 0x800D7AC8 | 0x800D7888 |
 
 The last one is 0x240 apart, not 0x238.
+
+## Carry warnings (experiment)
+
+A third line in amber (`BRING THE CLUB KEY`) while the step shown needs an item that is not in the
+inventory. `step(..., needs=[need(item, unless)])` in `routes.py`; `BRING` holds the line for each
+item. 68 steps have one.
+
+- **Keys:** the locked door on the way from the step before, worked out from the door records
+  (remove one lock: is the target still reachable?). Not needed once that door is open.
+- **Puzzle pieces:** not needed once the game has marked the piece as placed: jewels EVENT 43,
+  cog EVENT 76 (also ends the crank warning), Leon's plugs FLAG3 101-104, Claire's stones
+  FLAG3 2-4, medals EVENT 116/117, joint plugs EVENT 136, vaccine base EVENT 157, box key EVENT 159.
+- **Lighter:** Claire only. Leon carries it in the eleventh inventory slot, which is his own.
+- **In the program:** table at `space + 0xE800` (8 bytes: step, item, kind, n, text), ending 0xFF;
+  lines at `space + 0xEB00`. The colour hook at the glyph renderer now goes to the hint first:
+  a line printed at x 66, y 46 is amber, anything else goes on to the clock's check.
+- **Tested:** spade key, lighter, cog (Claire A), heart key, four plugs (Leon A), shown and
+  cleared by putting the item in the inventory. The other warnings were not looked at.
+- **Known gaps:** `BRING UNICORN MEDAL` may show between putting the medal in the statue and
+  taking the key; it does not say whether the item is in the item box; `USE BLUE CARD KEY` counts
+  as done when the card is stored in the box (its done test is "not carried").
 
 ## Where the route data comes from
 
