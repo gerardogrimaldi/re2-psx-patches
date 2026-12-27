@@ -4,7 +4,7 @@ Shows the next item's picture and where to get it, on discs with the clock, fast
 doors and a HINTS ON/OFF line on the Option screen. The routes are in routes.py.
 Pictures are read from your own disc while building; none are stored here.
 
-    python local/hint/build.py [new folder]       (default "dumped roms/Hint Test 9")
+    python local/hint/build.py [new folder]       (default "dumped roms/Hint Test 10")
 """
 import shutil
 import struct
@@ -48,7 +48,10 @@ ROW, HALF = 40, 20                        # picture width, pixels per packet
 NODES, NODE = 60, 56                      # 30 rows x 2 halves; tag + 13 words
 COPY = NODES * NODE
 LEFT, TOP, TEXT_X = 16, 15, 66
-WARN_Y, WARN_COLOUR = TOP + 31, 0x6430B0F0      # third line, and its colour (command, B, G, R)
+# The warning shares the clock's line, against the right edge. The font is about 12 pixels a
+# letter and the clock ends near x 180, so a warning has at most 10 letters.
+WARN_Y, WARN_RIGHT, WARN_LETTER, WARN_FROM = 216, 308, 12, 150
+WARN_COLOUR = 0x6430B0F0                  # command, B, G, R
 EDGE, ROUND = 4, 6                        # frame width and outer corner radius, pixels
 PICTURE = 32 + 600                        # 16 colours, then 40x30 at half a byte each
 
@@ -154,7 +157,7 @@ def build_code(serial, original_target):
         ('addu', 's1', 's0', 'zero'),
         *print_line(TOP + 1, 0),
         *print_line(TOP + 16, 24),
-        # A third line when something this step needs is not carried.
+        # Bottom right: what this step needs and is not carried.
         *address('s2', space + NEEDS_AT),
         'need',
         ('lbu', 't0', 0, 's2'), ('addiu', 't1', 'zero', 0xFF), ('beq', 't0', 't1', 'run'), ('nop',),
@@ -164,7 +167,7 @@ def build_code(serial, original_target):
         ('lbu', 'a0', 2, 's2'), ('lbu', 'a1', 3, 's2'), ('addiu', 't0', 'zero', NEVER),
         ('beq', 'a0', 't0', 'warn'), ('nop',), ('jal', 'met'), ('nop',), ('bne', 'v0', 'zero', 'next'), ('nop',),
         'warn',
-        ('lbu', 't0', 4, 's2'), ('addiu', 'a0', 'zero', TEXT_X), ('addiu', 'a1', 'zero', WARN_Y),
+        ('lbu', 't0', 4, 's2'), ('lhu', 'a0', 6, 's2'), ('addiu', 'a1', 'zero', WARN_Y),
         ('sll', 't1', 't0', 4), ('sll', 't0', 't0', 3), ('addu', 't0', 't0', 't1'),     # text * 24
         *address('t1', space + NAMES_AT), ('addu', 't0', 't0', 't1'), ('sw', 't0', 16, 'sp'),
         ('addu', 'a2', 'zero', 'zero'), ('jal', PRINT), ('addiu', 'a3', 'zero', 0x4000),
@@ -219,9 +222,10 @@ def build_code(serial, original_target):
         ('lw', 's3', 20, 'sp'), ('lw', 's2', 24, 'sp'), ('lw', 'ra', 36, 'sp'), ('lw', 's0', 32, 'sp'), ('lw', 's1', 28, 'sp'), ('nop',),
         ('jr', 'ra'), ('addiu', 'sp', 'sp', 40),
         # The glyph renderer asks for a colour, t3 holding where the line was printed:
-        # amber for the warning line, anything else goes on to the clock's own check.
+        # amber on the clock's line right of the time, else on to the clock's own check.
         'colour',
-        ('lui', 'a2', WARN_Y), ('ori', 'a2', 'a2', TEXT_X), ('bne', 't3', 'a2', 'plain'), ('nop',),
+        ('lui', 'a2', WARN_Y), ('ori', 'a2', 'a2', WARN_FROM), ('subu', 'a2', 't3', 'a2'),
+        ('sltiu', 'a2', 'a2', 320 - WARN_FROM), ('beq', 'a2', 'zero', 'plain'), ('nop',),
         ('lui', 'a2', WARN_COLOUR >> 16), ('j', clock.VARIANTS[serial]['color_hook'] + 8),
         ('ori', 'a2', 'a2', WARN_COLOUR & 0xFFFF),
         'plain',
@@ -380,7 +384,9 @@ def add_hint(result, disc, pictures):
     needs, warnings = needs_of(serial)
     assert all(len(line) < 23 and line.replace(' ', '').isalnum()
                for line in [line for row, _ in rows for line in row[5:7]] + warnings)
-    need_data = b''.join(struct.pack('<5B3x', *entry) for entry in needs) + bytes([0xFF]) * 8
+    assert all(len(line) <= (WARN_RIGHT - 180) // WARN_LETTER for line in warnings)
+    need_data = b''.join(struct.pack('<5BxH', *entry, WARN_RIGHT - WARN_LETTER * len(warnings[entry[4]]))
+                         for entry in needs) + bytes([0xFF]) * 8
     name_data = b''.join(line.encode('ascii').ljust(24, b'\0') for line in warnings)
     frame_data, frame_size, _ = frames(space)
     frame_starts = (space + FRAME_AT, space + FRAME_AT + frame_size)
@@ -406,7 +412,7 @@ def add_hint(result, disc, pictures):
 
 def main():
     import patch_re2_doors as doors
-    output = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'dumped roms' / 'Hint Test 9'
+    output = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'dumped roms' / 'Hint Test 10'
     prepare = doors.prepare
 
     def prepare_with_hint(work, *rest):
