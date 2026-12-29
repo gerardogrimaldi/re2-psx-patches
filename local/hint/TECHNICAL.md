@@ -24,11 +24,10 @@ Only the plain USA discs. Not Dual Shock, not Japan.
 
 ## Build
 
-    python local/hint/build.py "dumped roms/Hint Test 11"
+    python local/hint/build.py "dumped roms/Hint Test 13"
 
 Needs `dumped roms\Resident Evil 2 (USA)\`. Makes `<folder>\usa\Disc 1 - ...` and `Disc 2 - ...`.
-It refuses an existing disc folder. Newest build: `dumped roms\Hint Test 10\`
-(6 had a flickering picture, 7 has no frame, 8 has no carry warnings, 9 has them under the hint).
+It refuses an existing disc folder. Newest build: `dumped roms\Hint Test 12\`.
 
 | File | What is in it |
 |---|---|
@@ -126,31 +125,22 @@ The last one is 0x240 apart, not 0x238.
 
 ## Carry warnings (experiment)
 
-The name of a missing item, in amber at the bottom right on the clock's line (`SPADE KEY`), while
-the step shown needs something that is not in the inventory. It was a third line under the hint
-(`BRING THE SPADE KEY`) until the user asked for it beside the clock. `step(..., needs=[need(item,
-unless)])` in `routes.py`; `BRING` holds the name for each item. 68 steps have one. It shows with
-CLOCK OFF too: HINTS decides.
+One name on the clock's line, bottom right. Only for the items the user finds a nuisance to carry
+(`WARN_ITEMS` in `routes.py`): lighter, red jewel, crank, cog, club key, lab card.
 
-**At most 10 letters.** The font is about 12 pixels a letter and Claire's clock ends near x 180.
-The build checks it and right-aligns each name at x 308.
-
-- **Keys:** the locked door on the way from the step before, worked out from the door records
-  (remove one lock: is the target still reachable?). Not needed once that door is open.
-- **Puzzle pieces:** not needed once the game has marked the piece as placed: jewels EVENT 43,
-  cog EVENT 76 (also ends the crank warning), Leon's plugs FLAG3 101-104, Claire's stones
-  FLAG3 2-4, medals EVENT 116/117, joint plugs EVENT 136, vaccine base EVENT 157, box key EVENT 159.
-- **Lighter:** Claire only. Leon carries it in the eleventh inventory slot, which is his own.
-- **In the program:** table at `space + 0xE800` (8 bytes: step, item, kind, n, text, 0, x as a
-  halfword), ending 0xFF; names at `space + 0xEB00`. The colour hook at the glyph renderer goes to
-  the hint first: a line printed at y 216 with x 150 or more is amber, anything else goes on to the
-  clock's check.
-- **Tested (Hint Test 10):** spade key, red handle, eagle, wolf medal (Claire A), four plugs
-  (Leon A), beside the clock; spade key and plugs gone once carried. Lighter and cog were last
-  seen in Hint Test 9. The other names were not looked at.
-- **Known gaps:** `UNICORN` may show between putting the medal in the statue and
-  taking the key; it does not say whether the item is in the item box; `USE BLUE CARD KEY` counts
-  as done when the card is stored in the box (its done test is "not carried").
+- **Amber:** the step needs it and it is not carried (`SPADE`-style name from `BRING`).
+- **Green:** it is carried and not needed. `BOX ...` while the next use is `FAR` (4) or more steps
+  away (`BOX_FOR_NOW`); `BOX LIGHT` / `DROP CLUB` / `DROP CARD` after the last use (`FINISHED`).
+- **At most 10 letters.** About 12 pixels a letter, and Claire's clock ends near x 180.
+- **Discarding:** the route has steps that open the last door of a key, so the game itself asks to
+  discard it: `USE KEY WATCHMAN` and `USE KEY MORGUE` after the club key (doors 12, 14, 19),
+  `USE CARD IN MOTH` after the lab card (doors 21, 23; A runs only). That 23 is the moth room is
+  the user's word plus the door records; not played.
+- **In the program:** rows at `space + 0xE800` (8 bytes: first step, item, kind, n, text, last
+  step, x halfword), ending 0xFF, amber rows first; names at `space + 0xEB00`, amber ones first.
+  Amber prints at y 216, green at y 217, and the glyph colour hook picks the colour from that.
+- **Tested (Hint Test 12):** morgue, watchman, moth: amber shown and gone once carried
+  (lab card, club key); `BOX CRANK` green. `DROP` and `BOX LIGHT` not looked at.
 
 ## Where the route data comes from
 

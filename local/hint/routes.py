@@ -36,12 +36,19 @@ BRING = {
     0x61: 'LAB CARD', 0x62: 'MASTER KEY', 0x63: 'TRAIN KEY',
 }
 
+# Only these items get a line on the clock's line: the ones the user finds a nuisance to carry.
+# amber = needed and not carried. Green = carried and not needed: for now, or ever again.
+WARN_ITEMS = {0x2F, 0x33, 0x43, 0x4A, 0x5C, 0x61}
+BOX_FOR_NOW = {0x2F: 'BOX LIGHT', 0x33: 'BOX JEWEL', 0x43: 'BOX CRANK'}
+FINISHED = {0x2F: 'BOX LIGHT', 0x5C: 'DROP CLUB', 0x61: 'DROP CARD'}
+FAR = 4                                       # steps ahead before it is worth boxing
+
 # Keys for a locked door on the way (found from the game's door records): not needed once
 # that door has been opened.
 CABIN_DOOR = need(0x58, (DOOR, 10))
 SPADE_DOOR = need(0x59, (DOOR, 5))
 CLUB_COG, CLUB_AUTOPSY, CLUB_WATCHMAN = need(0x5C, (DOOR, 12)), need(0x5C, (DOOR, 14)), need(0x5C, (DOOR, 19))
-CARD_DOOR = need(0x61, (DOOR, 21))
+CARD_DOOR, CARD_MOTH = need(0x61, (DOOR, 21)), need(0x61, (DOOR, 23))
 TRAIN_DOOR = need(0x63, (DOOR, 26))
 # What goes into a puzzle: not needed once the game has marked it as placed.
 LIGHTER = need(0x2F)                                         # Claire only, Leon always has it
@@ -76,6 +83,8 @@ CLAIRE_A = (
     step((ITEM, 12),   0x5B, 'GET THE HEART KEY',     'CHIEFS OFFICE 2F',     SEWERS),
     step((DOOR, 4),    0x5B, 'USE HEART KEY',         'GO TO THE BASEMENT',   (ITEM, 119), SEWERS, needs=[need(0x5B)]),
     step((ITEM, 119),  0x5C, 'SHERRY GETS CLUB KEY',  'BLOCK PUZZLE',         (ITEM, 124), SEWERS, ANY),
+    step((DOOR, 19),   0x5C, 'USE KEY WATCHMAN',      'NIGHT WATCHMAN ROOM',  (ITEM, 108), SEWERS, needs=[CLUB_WATCHMAN]),
+    step((DOOR, 14),   0x5C, 'USE KEY MORGUE',        'AUTOPSY ROOM B1',      (ITEM, 108), SEWERS, needs=[CLUB_AUTOPSY]),
     step((ITEM, 79),   0x1A, 'GET ACID ROUNDS',       'CLUB KEY ROOMS',       (ITEM, 56), SEWERS),
     step((ITEM, 56),   0x3A, 'GET YELLOW STONE',      'INTERROGATION ROOM',   SEWERS),
     step((ITEM, 108),  0x4A, 'LIGHTER TAPS 12 13 11', 'GET COG VIDEO ROOM',   SEWERS, needs=[CLUB_COG, LIGHTER]),
@@ -98,9 +107,10 @@ CLAIRE_A = (
     step((LATE, 24),   0x4C, 'GET THE MAIN FUSE',     'USE THE FUSE CASE',    (LATE, 43)),
     step((GONE, 0x4C), 0x4C, 'USE THE MAIN FUSE',     'POWER PANEL',          (LATE, 43)),
     step((LATE, 43),   0x61, 'GET LAB KEY CARD',      'P4 LAB WEST AREA',     (LATE, 14)),
+    step((DOOR, 23),   0x61, 'USE CARD IN MOTH',      'MOTH ROOM',            (EVENT, 149), needs=[CARD_MOTH]),
     step((LATE, 14),   0x60, 'GET THE MO DISK',       'VAM ROOM',             (EVENT, 149), needs=[CARD_DOOR]),
     step((LATE, 17),   0x51, 'GET BASE VACCINE',      'CART ON VAM MACHINE',  (LATE, 44)),
-    step((EVENT, 149), 0x60, 'CHECK THE MO DISK',     'BY THE P4 LAB',        (LATE, 44), needs=[need(0x60)]),
+    step((EVENT, 149), 0x60, 'CHECK THE MO DISK',     'BY THE P4 LAB',        (LATE, 44), needs=[need(0x60), CARD_MOTH]),
     step((LATE, 44),   0x4E, 'MAKE THE VACCINE',      'P4 LAB PUZZLE', needs=[need(0x51, (EVENT, 157))]),
     step((STAGE, 8),   0x09, 'BEAT BIRKIN',           'THEN REACH THE TRAIN'),
 )
@@ -124,6 +134,7 @@ LEON_A = (
     step((ITEM, 118),  0x4B, 'GET MANHOLE OPENER',    'JAIL CELLS B1',        SEWERS),
     step((ITEM, 119),  0x5C, 'ADA GETS CLUB KEY',     'BLOCK PUZZLE',         (ITEM, 124), SEWERS, ANY),
     step((ITEM, 85),   0x05, 'GET THE MAGNUM',        'NIGHT WATCHMAN ROOM',  SEWERS, needs=[CLUB_WATCHMAN]),
+    step((DOOR, 14),   0x5C, 'USE KEY MORGUE',        'AUTOPSY ROOM B1',      (ITEM, 108), SEWERS, needs=[CLUB_AUTOPSY]),
     step((ITEM, 56),   0x3C, 'GET ROOK PLUG',         'INTERROGATION ROOM',   SEWERS),
     step((ITEM, 108),  0x4A, 'LIGHTER TAPS 12 13 11', 'GET COG VIDEO ROOM',   SEWERS, needs=[CLUB_COG]),
     step((ITEM, 21),   0x3B, 'SHELF PUZZLE',          'LIBRARY 2F',           SEWERS),
@@ -145,8 +156,9 @@ LEON_A = (
     step((GONE, 0x4C), 0x4C, 'USE THE MAIN FUSE',     'POWER PANEL',          (LATE, 43)),
     step((LATE, 41),   0x21, 'OPEN THE WEAPON BOX',   'LOCKER IN MAIN LAB',   (LATE, 43), needs=[need(0x3F, (EVENT, 159))]),
     step((LATE, 43),   0x61, 'GET LAB KEY CARD',      'MAIN LAB',             (LATE, 14)),
+    step((DOOR, 23),   0x61, 'USE CARD IN MOTH',      'MOTH ROOM',            (EVENT, 149), needs=[CARD_MOTH]),
     step((LATE, 14),   0x60, 'GET THE MO DISK',       'AUTOPSY LAB',          (EVENT, 149), needs=[CARD_DOOR]),
-    step((EVENT, 149), 0x60, 'USE THE MO DISK',       'BLINKING MONITOR', needs=[need(0x60)]),
+    step((EVENT, 149), 0x60, 'USE THE MO DISK',       'BLINKING MONITOR', needs=[need(0x60), CARD_MOTH]),
     step((STAGE, 8),   0x05, 'BEAT BIRKIN',           'THEN REACH THE TRAIN'),
 )
 
@@ -165,6 +177,8 @@ LEON_B = (
     step((DOOR, 4),    0x5B, 'USE HEART KEY',         'GO TO THE BASEMENT',   (ITEM, 118), SEWERS, needs=[need(0x5B)]),
     step((ITEM, 118),  0x4B, 'GET MANHOLE OPENER',    'JAIL CELLS B1',        SEWERS),
     step((ITEM, 119),  0x5C, 'ADA GETS CLUB KEY',     'BLOCK PUZZLE',         (ITEM, 124), SEWERS, ANY),
+    step((DOOR, 19),   0x5C, 'USE KEY WATCHMAN',      'NIGHT WATCHMAN ROOM',  (ITEM, 108), SEWERS, needs=[CLUB_WATCHMAN]),
+    step((DOOR, 14),   0x5C, 'USE KEY MORGUE',        'AUTOPSY ROOM B1',      (ITEM, 108), SEWERS, needs=[CLUB_AUTOPSY]),
     step((ITEM, 108),  0x4A, 'LIGHTER TAPS 12 13 11', 'GET COG VIDEO ROOM',   SEWERS, needs=[CLUB_COG]),
     step((ITEM, 56),   0x3C, 'GET ROOK PLUG',         'INTERROGATION ROOM',   SEWERS),
     step((ITEM, 95),   0x3E, 'PLACE BOTH JEWELS',     'ROOM BY THE FIRE 2F',  SEWERS, needs=[JEWELS]),
@@ -219,8 +233,8 @@ CLAIRE_B = (
     step((ITEM, 12),   0x5B, 'GET THE HEART KEY',     'CHIEFS OFFICE 2F',     SEWERS),
     step((DOOR, 4),    0x5B, 'USE HEART KEY',         'GO TO THE BASEMENT',   (ITEM, 119), SEWERS, needs=[need(0x5B)]),
     step((ITEM, 119),  0x5C, 'SHERRY GETS CLUB KEY',  'BLOCK PUZZLE',         (ITEM, 124), SEWERS, ANY),
-    step((ITEM, 50),   0x34, 'GET RED CARD KEY',      'AUTOPSY ROOM B1',      (ITEM, 29), SEWERS, needs=[CLUB_AUTOPSY]),
-    step((GONE, 0x34), 0x34, 'SOLVE THE POWER PANEL', 'THEN WEAPON STORAGE',  (ITEM, 29), SEWERS),
+    step((DOOR, 19),   0x5C, 'USE KEY WATCHMAN',      'NIGHT WATCHMAN ROOM',  (ITEM, 108), SEWERS, needs=[CLUB_WATCHMAN]),
+    step((DOOR, 14),   0x5C, 'USE KEY MORGUE',        'AUTOPSY ROOM B1',      (ITEM, 108), SEWERS, needs=[CLUB_AUTOPSY]),
     step((ITEM, 29),   0x43, 'GET THE CRANK',         'DOG KENNEL B1',        SEWERS),
     step((ITEM, 56),   0x3A, 'GET YELLOW STONE',      'INTERROGATION ROOM',   SEWERS),
     step((ITEM, 108),  0x4A, 'LIGHTER TAPS 12 13 11', 'GET COG VIDEO ROOM',   SEWERS, needs=[CLUB_COG, LIGHTER]),

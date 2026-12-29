@@ -4,7 +4,7 @@ Shows the next item's picture and where to get it, on discs with the clock, fast
 doors and a HINTS ON/OFF line on the Option screen. The routes are in routes.py.
 Pictures are read from your own disc while building; none are stored here.
 
-    python local/hint/build.py [new folder]       (default "dumped roms/Hint Test 10")
+    python local/hint/build.py [new folder]       (default "dumped roms/Hint Test 12")
 """
 import shutil
 import struct
@@ -23,6 +23,7 @@ import patch_re2_option as option        # noqa: E402
 import patch_re2_pause as base           # noqa: E402
 from fastdoors.disc import Track         # noqa: E402
 from routes import ROUTES, BRING, NEVER, ANY, EVENT, ITEM, GONE, DOOR, HAVE, LATE, STAGE, FLAG3   # noqa: E402
+from routes import WARN_ITEMS, BOX_FOR_NOW, FINISHED, FAR   # noqa: E402
 
 RESERVE = 0xF000                          # heap bytes for clock, menu lines and hint
 # Offsets from the start of that area (the Option screen code is at 0x4500..0x4C00).
@@ -51,7 +52,7 @@ LEFT, TOP, TEXT_X = 16, 15, 66
 # The warning shares the clock's line, against the right edge. The font is about 12 pixels a
 # letter and the clock ends near x 180, so a warning has at most 10 letters.
 WARN_Y, WARN_RIGHT, WARN_LETTER, WARN_FROM = 216, 308, 12, 150
-WARN_COLOUR = 0x6430B0F0                  # command, B, G, R
+WARN_COLOUR, BOX_COLOUR = 0x6430B0F0, 0x6450E060   # command, B, G, R: amber, green
 EDGE, ROUND = 4, 6                        # frame width and outer corner radius, pixels
 PICTURE = 32 + 600                        # 16 colours, then 40x30 at half a byte each
 
@@ -89,11 +90,27 @@ def steps_of(serial):
 
 
 def needs_of(serial):
-    """(step, item, unless kind, unless number, text number) rows and the warning lines."""
-    texts = sorted({BRING[item] for row, _ in steps_of(serial)[0] for item, _ in row[7]})
-    needs = [(index, item, kind, n, texts.index(BRING[item]))
-             for index, (row, _) in enumerate(steps_of(serial)[0]) for item, (kind, n) in row[7]]
-    return needs, texts
+    """(first step, item, unless kind, unless number, text number, last step) rows, the lines
+    they print and how many of those are amber: the rest are green. Amber rows come first."""
+    rows, count_a, count = steps_of(serial)
+    amber, green = [], []
+    for start, end in ((0, count_a), (count_a, count)):
+        wanted = {}
+        for index in range(start, end):
+            for item, (kind, n) in rows[index][0][7]:
+                if item in WARN_ITEMS:
+                    amber.append((index, item, kind, n, BRING[item], index))
+                    wanted.setdefault(item, []).append(index)
+        for item, at in wanted.items():
+            if item in BOX_FOR_NOW:
+                for previous, following in zip([start - 1] + at, at):
+                    if following - FAR >= previous + 1:
+                        green.append((previous + 1, item, NEVER, 0, BOX_FOR_NOW[item], following - FAR))
+            if item in FINISHED and at[-1] + 1 < end:
+                green.append((at[-1] + 1, item, NEVER, 0, FINISHED[item], end - 1))
+    ambers = sorted({row[4] for row in amber})
+    texts = ambers + sorted({row[4] for row in green})
+    return [row[:4] + (texts.index(row[4]), row[5]) for row in amber + green], texts, len(ambers)
 
 
 def icons_of(serial):
@@ -109,6 +126,7 @@ def build_code(serial, original_target):
     LATE_TAKEN, STAGE_NOW, INVENTORY = game['late_taken'], game['stage'], game['inventory']
     BUFFER, TEXT_LIST = game['buffer'], game['text_list']
     _, count_a, count = steps_of(serial)
+    ambers = needs_of(serial)[2]
     frame_data, frame_size, frame_last = frames(space)
     last_words = frame_data[frame_last + 3]
 
@@ -157,17 +175,22 @@ def build_code(serial, original_target):
         ('addu', 's1', 's0', 'zero'),
         *print_line(TOP + 1, 0),
         *print_line(TOP + 16, 24),
-        # Bottom right: what this step needs and is not carried.
+        # Bottom right: the first row for this step that applies. Amber rows want the item
+        # missing, green ones carried.
         *address('s2', space + NEEDS_AT),
         'need',
         ('lbu', 't0', 0, 's2'), ('addiu', 't1', 'zero', 0xFF), ('beq', 't0', 't1', 'run'), ('nop',),
-        ('bne', 't0', 's1', 'next'), ('nop',),
+        ('lbu', 't2', 5, 's2'), ('sltu', 't3', 's1', 't0'), ('bne', 't3', 'zero', 'next'), ('nop',),
+        ('sltu', 't3', 't2', 's1'), ('bne', 't3', 'zero', 'next'), ('nop',),
         ('addiu', 'a0', 'zero', HAVE), ('lbu', 'a1', 1, 's2'), ('jal', 'met'), ('nop',),
-        ('bne', 'v0', 'zero', 'next'), ('nop',),
+        ('lbu', 't0', 4, 's2'), ('nop',), ('sltiu', 't1', 't0', ambers),
+        ('beq', 'v0', 't1', 'next'), ('nop',),
         ('lbu', 'a0', 2, 's2'), ('lbu', 'a1', 3, 's2'), ('addiu', 't0', 'zero', NEVER),
         ('beq', 'a0', 't0', 'warn'), ('nop',), ('jal', 'met'), ('nop',), ('bne', 'v0', 'zero', 'next'), ('nop',),
+        # A green line is printed one pixel lower, which is how it gets its colour.
         'warn',
-        ('lbu', 't0', 4, 's2'), ('lhu', 'a0', 6, 's2'), ('addiu', 'a1', 'zero', WARN_Y),
+        ('lbu', 't0', 4, 's2'), ('lhu', 'a0', 6, 's2'), ('addiu', 'a1', 'zero', WARN_Y + 1),
+        ('sltiu', 't1', 't0', ambers), ('subu', 'a1', 'a1', 't1'),
         ('sll', 't1', 't0', 4), ('sll', 't0', 't0', 3), ('addu', 't0', 't0', 't1'),     # text * 24
         *address('t1', space + NAMES_AT), ('addu', 't0', 't0', 't1'), ('sw', 't0', 16, 'sp'),
         ('addu', 'a2', 'zero', 'zero'), ('jal', PRINT), ('addiu', 'a3', 'zero', 0x4000),
@@ -225,9 +248,14 @@ def build_code(serial, original_target):
         # amber on the clock's line right of the time, else on to the clock's own check.
         'colour',
         ('lui', 'a2', WARN_Y), ('ori', 'a2', 'a2', WARN_FROM), ('subu', 'a2', 't3', 'a2'),
-        ('sltiu', 'a2', 'a2', 320 - WARN_FROM), ('beq', 'a2', 'zero', 'plain'), ('nop',),
+        ('sltiu', 'a2', 'a2', 320 - WARN_FROM), ('beq', 'a2', 'zero', 'green'), ('nop',),
         ('lui', 'a2', WARN_COLOUR >> 16), ('j', clock.VARIANTS[serial]['color_hook'] + 8),
         ('ori', 'a2', 'a2', WARN_COLOUR & 0xFFFF),
+        'green',
+        ('lui', 'a2', WARN_Y + 1), ('ori', 'a2', 'a2', WARN_FROM), ('subu', 'a2', 't3', 'a2'),
+        ('sltiu', 'a2', 'a2', 320 - WARN_FROM), ('beq', 'a2', 'zero', 'plain'), ('nop',),
+        ('lui', 'a2', BOX_COLOUR >> 16), ('j', clock.VARIANTS[serial]['color_hook'] + 8),
+        ('ori', 'a2', 'a2', BOX_COLOUR & 0xFFFF),
         'plain',
         ('j', space + clock.COLOR_CODE), ('nop',),
         # met(a0 = kind, a1 = number) -> v0 is 1 when true
@@ -381,11 +409,11 @@ def add_hint(result, disc, pictures):
     table = b''.join(struct.pack('<8B', *done, *or1, *or2, icons.index(picture), flags | who << 1)
                      for (done, or1, or2, picture, flags, _, _, _), who in rows)
     # the game's font has other signs where ASCII has punctuation
-    needs, warnings = needs_of(serial)
+    needs, warnings, _ = needs_of(serial)
     assert all(len(line) < 23 and line.replace(' ', '').isalnum()
                for line in [line for row, _ in rows for line in row[5:7]] + warnings)
     assert all(len(line) <= (WARN_RIGHT - 180) // WARN_LETTER for line in warnings)
-    need_data = b''.join(struct.pack('<5BxH', *entry, WARN_RIGHT - WARN_LETTER * len(warnings[entry[4]]))
+    need_data = b''.join(struct.pack('<6BH', *entry, WARN_RIGHT - WARN_LETTER * len(warnings[entry[4]]))
                          for entry in needs) + bytes([0xFF]) * 8
     name_data = b''.join(line.encode('ascii').ljust(24, b'\0') for line in warnings)
     frame_data, frame_size, _ = frames(space)
@@ -412,7 +440,7 @@ def add_hint(result, disc, pictures):
 
 def main():
     import patch_re2_doors as doors
-    output = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'dumped roms' / 'Hint Test 10'
+    output = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'dumped roms' / 'Hint Test 12'
     prepare = doors.prepare
 
     def prepare_with_hint(work, *rest):
