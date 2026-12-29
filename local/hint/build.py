@@ -4,7 +4,7 @@ Shows the next item's picture and where to get it, on discs with the clock, fast
 doors and a HINTS ON/OFF line on the Option screen. The routes are in routes.py.
 Pictures are read from your own disc while building; none are stored here.
 
-    python local/hint/build.py [new folder]       (default "dumped roms/Hint Test 12")
+    python local/hint/build.py [new folder]       (default "dumped roms/Hint Test 13")
 """
 import shutil
 import struct
@@ -440,7 +440,7 @@ def add_hint(result, disc, pictures):
 
 def main():
     import patch_re2_doors as doors
-    output = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'dumped roms' / 'Hint Test 12'
+    output = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'dumped roms' / 'Hint Test 13'
     prepare = doors.prepare
 
     def prepare_with_hint(work, *rest):

@@ -24,10 +24,10 @@ Only the plain USA discs. Not Dual Shock, not Japan.
 
 ## Build
 
-    python local/hint/build.py "dumped roms/Hint Test 13"
+    python local/hint/build.py "dumped roms/Hint Test 14"
 
 Needs `dumped roms\Resident Evil 2 (USA)\`. Makes `<folder>\usa\Disc 1 - ...` and `Disc 2 - ...`.
-It refuses an existing disc folder. Newest build: `dumped roms\Hint Test 12\`.
+It refuses an existing disc folder. Newest build: `dumped roms\Hint Test 13\`.
 
 | File | What is in it |
 |---|---|
@@ -130,7 +130,8 @@ One name on the clock's line, bottom right. Only for the items the user finds a 
 
 - **Amber:** the step needs it and it is not carried (`SPADE`-style name from `BRING`).
 - **Green:** it is carried and not needed. `BOX ...` while the next use is `FAR` (4) or more steps
-  away (`BOX_FOR_NOW`); `BOX LIGHT` / `DROP CLUB` / `DROP CARD` after the last use (`FINISHED`).
+  away (`BOX_FOR_NOW`); `BOX LIGHT` after its last use (`FINISHED`). Keys and the card need
+  nothing: the game removes them itself after the last use.
 - **At most 10 letters.** About 12 pixels a letter, and Claire's clock ends near x 180.
 - **Discarding:** the route has steps that open the last door of a key, so the game itself asks to
   discard it: `USE KEY WATCHMAN` and `USE KEY MORGUE` after the club key (doors 12, 14, 19),
@@ -140,7 +141,8 @@ One name on the clock's line, bottom right. Only for the items the user finds a 
   step, x halfword), ending 0xFF, amber rows first; names at `space + 0xEB00`, amber ones first.
   Amber prints at y 216, green at y 217, and the glyph colour hook picks the colour from that.
 - **Tested (Hint Test 12):** morgue, watchman, moth: amber shown and gone once carried
-  (lab card, club key); `BOX CRANK` green. `DROP` and `BOX LIGHT` not looked at.
+  (lab card, club key); `BOX CRANK` green. `BOX LIGHT` not looked at.
+  Hint Test 13 only takes the `DROP` rows out.
 
 ## Where the route data comes from
 

@@ -40,7 +40,7 @@ BRING = {
 # amber = needed and not carried. Green = carried and not needed: for now, or ever again.
 WARN_ITEMS = {0x2F, 0x33, 0x43, 0x4A, 0x5C, 0x61}
 BOX_FOR_NOW = {0x2F: 'BOX LIGHT', 0x33: 'BOX JEWEL', 0x43: 'BOX CRANK'}
-FINISHED = {0x2F: 'BOX LIGHT', 0x5C: 'DROP CLUB', 0x61: 'DROP CARD'}
+FINISHED = {0x2F: 'BOX LIGHT'}                # the game itself removes a key or card after its last use
 FAR = 4                                       # steps ahead before it is worth boxing
 
 # Keys for a locked door on the way (found from the game's door records): not needed once
