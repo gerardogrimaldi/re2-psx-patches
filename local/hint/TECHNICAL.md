@@ -1,7 +1,7 @@
 # "What next" hint: technical notes
 
-State on Dec 26 2026. The code is on git branch `hint` (added with `git add -f`, as `local\` is
-ignored); nothing is pushed or released. No game data or save states belong in it
+State on Dec 31 2026. Merged into `main` and released as v1.4.0, as a test (added with `git add -f`, as
+`local\` is ignored: add new files the same way). No game data or save states belong in it
 (`tools\recs.json` and `user-save\` stay out).
 
 ## What it does
@@ -20,14 +20,22 @@ The discs also have the clock and fast doors.
 Each character has both runs on their own disc. Disc 1 holds only `PL0/RDT` room files (Leon),
 disc 2 only `PL1/RDT` (Claire). The last digit of a room file name is also the character.
 
-Only the plain USA discs. Not Dual Shock, not Japan.
+All four versions (8 discs). The table above is for every one: each room places the same key items,
+flags and locks in all of them (checked against the room scripts), so a disc takes the routes of the
+USA disc of its character. On the Japanese discs the Option line says `TIPS`, not `HINTS`: their
+Option screen has a button label where the letter H is.
+
+**Dual Shock Arrange Game is not supported** (the user's choice, Dec 30). Its rooms (files `ROOMA*` to
+`ROOMG*`) do not place the same items and locks; the hint still shows there, with the normal route.
 
 ## Build
 
-    python local/hint/build.py "dumped roms/Hint Test 14"
+    python local/hint/build.py --output "dumped roms/Hint Test 15" [--game usa] [--disc 1]
 
-Needs `dumped roms\Resident Evil 2 (USA)\`. Makes `<folder>\usa\Disc 1 - ...` and `Disc 2 - ...`.
-It refuses an existing disc folder. Newest build: `dumped roms\Hint Test 13\`.
+The window (`patch_re2_gui.pyw`) offers it as its first choice.
+
+Needs the dump folders in `dumped roms\`. Makes `<folder>\<version>\Disc 1 - ...` and `Disc 2 - ...`.
+It refuses an existing disc folder. Newest build: `dumped roms\Hint Test 14\` (USA discs byte for byte as in 13).
 
 | File | What is in it |
 |---|---|
@@ -122,6 +130,21 @@ screen bit (14) is clear.
 | draw setup of buffer 0 (152 bytes a buffer) | 0x800D7AC8 | 0x800D7888 |
 
 The last one is 0x240 apart, not 0x238.
+
+## The other six discs
+
+- **Addresses** (`build.py`: `SAVE`, `OWN`): the script flags, stage and inventory sit at the same
+  distance from the flags word in all eight programs. Found by matching the programs
+  (`local\fast-doors\all-discs\map.py`).
+- **Memory reserve:** `ori` only works where `space & 0xF000` is 0 (USA). The others add half at
+  `crt_setup + 12`, half at `crt_setup + 0x6C` (the `addi a0,a0,4` before the heap setup), and add
+  the same half to the stack reserve word, so the heap ends where it should.
+- **Option screen:** Dual Shock rows are 14 apart (`option_doors.screen_for`), or EXIT is cut off.
+
+Tested Dec 30 (`Hint Test 14`, test emulator): the twelve runs of the six new discs, 570 steps, each
+showed its picture and text; code, tables, text, menu code and pictures in memory stayed as on the
+disc. Option screens looked at on Dual Shock, Japan and Japan Dual Shock. Flags were set by the test;
+no real hardware. Screenshots: `local\hint\screenshots\index.html`.
 
 ## Carry warnings (experiment)
 

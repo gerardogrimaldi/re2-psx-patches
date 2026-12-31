@@ -1,7 +1,7 @@
 """TEST ONLY: the Option screen with CLOCK, FAST DOORS and HINTS, plus the hint itself.
 
 build.py copies this over fastdoors/option_doors.py in the fast doors work folder.
-It is that module with a third line (plain USA discs only).
+It is that module with a third line.
 """
 
 import dataclasses
@@ -21,23 +21,29 @@ DOORS_AT, HINTS_AT = 0x5F8, 0x5F9                             # 0 = on, 1 = off;
 RECORDS_AT, TEXTS_AT, PRIMS_AT, OPTION_AT = 0x600, 0x640, 0x680, 0x4500
 RESERVE = hint.RESERVE
 LETTERS = 32                                                  # CLOCK OFF FAST DOORS OFF HINTS OFF
-WORDS = (o.WORDS + bytes.fromhex("05001011" "37" "030d0d0f10" "ff")      # ... FAST DOORS
-         + bytes.fromhex("07080c1110ff"))                                # ... HINTS
-FRAME, POINTER = M(0x800C6750), 0x801C4AF0                    # frame number, the screen's write pointer
-CLOCK_Y, DOORS_Y, HINTS_Y = 115, 130, 145
+WORDS = o.WORDS + bytes.fromhex("05001011" "37" "030d0d0f10" "ff")       # ... FAST DOORS
+HINTS = bytes.fromhex("07080c1110ff")
+TIPS = bytes.fromhex("11080e10ff")      # the Japanese screens have a button label where H is
+FRAME = M(0x800C6750)                                         # frame number
+# The screen's write pointer.
+POINTERS = {"SLUS-00421": 0x801C4AF0, "SLUS-00592": 0x801C4AF0, "SLPS-01222": 0x801C4530, "SLPS-01223": 0x801C4530,
+            "SLUS-00748": 0x801C6680, "SLUS-00756": 0x801C6680, "SLPS-01510": 0x801C6778, "SLPS-01511": 0x801C6778}
+DUAL = ("SLUS-00748", "SLUS-00756", "SLPS-01510", "SLPS-01511")
 
 
 def screen_for(serial: str) -> tuple:
-    """The USA screen with two rows more, 15 apart."""
-    if serial not in hint.GAME:
-        raise ValueError("The hint test is only for the plain USA discs")
-    return dataclasses.replace(o.DISCS[serial][0], clock_y=CLOCK_Y,
-                               moved={80: 70, 100: 85, 120: 100, 140: 160, 167: 176}), DOORS_Y
+    """The game's screen with two rows more, 15 apart, and the three rows' heights."""
+    if serial in DUAL:                                        # one game row more than the other screens
+        rows, moved = (118, 132, 146), {77: 62, 95: 76, 113: 90, 131: 104, 149: 160, 174: 174}
+    else:
+        rows, moved = (115, 130, 145), {80: 70, 100: 85, 120: 100, 140: 160, 167: 176}
+    return dataclasses.replace(o.DISCS[serial][0], clock_y=rows[0], moved=moved), rows
 
 
 def build_code(disc) -> tuple:
     _, pads, sound_call, _ = o.DISCS[disc.serial]
     screen, _ = screen_for(disc.serial)
+    pointer = POINTERS[disc.serial]
     variant = clock.VARIANTS[disc.serial]
     space = variant["space"]
     flag, on_row = space + o.FLAG_AT, space + o.ON_CLOCK_AT          # on_row: 0, 1 CLOCK, 2 DOORS, 3 HINTS
@@ -168,7 +174,7 @@ def build_code(disc) -> tuple:
         *address_of("t5", prims), *access("lbu", "t4", FRAME), ("nop",),
         ("beq", "t4", "zero", "first"), ("nop",),
         ("addiu", "t5", "t5", 40 * LETTERS),
-        "first", *access("sw", "t5", POINTER),
+        "first", *access("sw", "t5", pointer),
         *address_of(row, records),
         *word_of(flag, 0), *word_of(doorflag, 1), *word_of(hintflag, 2),
         ("addiu", "t5", "zero", 0x05), ("addiu", "t6", "zero", 0x41),       # nothing lit
@@ -204,17 +210,19 @@ def patch_executable(exe: bytes, disc) -> bytes:
     def offset(address: int) -> int:
         return base.PAYLOAD_SIZE + address - base.TEXT_ADDRESS
 
-    assert RECORDS_AT + 48 <= TEXTS_AT and TEXTS_AT + len(WORDS) <= PRIMS_AT
+    assert RECORDS_AT + 48 <= TEXTS_AT and TEXTS_AT + len(WORDS + HINTS) <= PRIMS_AT
     assert PRIMS_AT + 2 * 40 * LETTERS <= hint.CODE_AT
     if any(exe[offset(space):offset(space) + RESERVE]):
         raise ValueError("Reserved area is not empty in original executable")
     code, labels = build_code(disc)
+    words = WORDS + (TIPS if disc.serial.startswith("SLPS") else HINTS)
+    clock_y, doors_y, hints_y = screen_for(disc.serial)[1]
     records = b"".join(struct.pack("<4B2H", flags, 0, 0x0A, word, x, y) for flags, word, x, y in (
-        (0x05, 0, 37, CLOCK_Y), (0x41, 1, 210, CLOCK_Y),
-        (0x05, 3, 37, DOORS_Y), (0x41, 1, 210, DOORS_Y),
-        (0x05, 4, 37, HINTS_Y), (0x41, 1, 210, HINTS_Y)))
+        (0x05, 0, 37, clock_y), (0x41, 1, 210, clock_y),
+        (0x05, 3, 37, doors_y), (0x41, 1, 210, doors_y),
+        (0x05, 4, 37, hints_y), (0x41, 1, 210, hints_y)))
     for address, data in ((space + OPTION_AT, base.words(*code)),
-                          (space + RECORDS_AT, records), (space + TEXTS_AT, WORDS)):
+                          (space + RECORDS_AT, records), (space + TEXTS_AT, words)):
         result[offset(address):offset(address) + len(data)] = data
     hook = offset(clock.VARIANTS[disc.serial]["hook"])
     result[hook:hook + 4] = base.words(clock.jump(3, labels["main"]))

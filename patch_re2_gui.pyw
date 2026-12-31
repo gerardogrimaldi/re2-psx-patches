@@ -1,6 +1,7 @@
 """A window for the patchers: choose your dumps, tick the discs, press Build.
 
-It only starts patch_re2_pause.py, patch_re2_clock.py or patch_re2_doors.py for you.
+It only starts patch_re2_pause.py, patch_re2_clock.py, patch_re2_doors.py or
+local/hint/build.py (the hint, a test) for you.
 Double click this file, or run: python patch_re2_gui.pyw
 """
 
@@ -23,12 +24,15 @@ GAMES = {"usa": "USA", "dualshock": "USA, Dual Shock Ver.",
 CHARACTERS = {1: "Leon", 2: "Claire"}
 # builder, default output folder, label
 PATCHES = {
+    "hint": ("local/hint/build.py", "Hint Patched", "Next item hint + fast doors + pause fix + clock  (test)"),
     "doors": ("patch_re2_doors.py", "Fast Doors", "Fast doors + pause fix + clock  (experimental)"),
     "clock": ("patch_re2_clock.py", "Pause and Clock Patched", "Pause fix + clock"),
     "pause": ("patch_re2_pause.py", "Pause Timer Patched", "Pause fix only"),
 }
 # what each choice does, shown under it
 ABOUT = {
+    "hint": "Shows the next item and where to get it. HINTS ON/OFF on the Option screen (TIPS on Japanese discs).\n"
+            "Has everything below. Speed run route; Dual Shock Arrange Game is not supported.",
     "doors": "Doors load in about 2 seconds instead of 7. FAST DOORS ON/OFF on the Option screen.\n"
              "Has everything below. Bigger discs: use xStation or an emulator, most do not fit a CD-R.",
     "clock": "Start pause stops the playtime. Your character and playtime show at the bottom left.\n"

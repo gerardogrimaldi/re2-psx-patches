@@ -5,7 +5,8 @@ and adds a clock at the bottom left of the screen showing who you play, which ru
 and your playtime. The **Option** screen gets a `CLOCK ON/OFF` line and no longer
 counts as playtime.
 
-A second, experimental builder also makes the [doors load much faster](#fast-doors-experimental).
+A second, experimental builder also makes the [doors load much faster](#fast-doors-experimental),
+and a third, newer one adds a [next item hint](#next-item-hint-test).
 
 ![Original PlayStation on a CRT TV](docs/images/crt-clock.jpg)
 
@@ -95,6 +96,32 @@ seconds per disc.
 | USA Dual Shock, Claire, and Japan Dual Shock | discs build and pass the file checks; **doors not tested** |
 
 If a door freezes the game, restart, set `FAST DOORS` to `OFF` and please report the disc and the room.
+
+## Next item hint (test)
+
+The top left of the screen shows the next item's picture, what to do with it and where, in speed run
+order, for both characters and both scenarios. Beside the clock it warns when a step needs an item
+you are not carrying.
+
+![Next item hint](docs/images/hint.png)
+
+```powershell
+python local/hint/build.py
+```
+
+The discs appear in `Hint Patched`, one folder per version. They include fast doors, the pause fix
+and the clock, and the same `--game`, `--disc`, `--source` and `--output` options work. The window
+(below) offers it too.
+
+- The **Option** screen gets a third line, `HINTS ON/OFF` (`TIPS` on the Japanese discs: their font
+  there has no H). It is `ON` again after you turn the console off.
+- The hint text is in English on all discs.
+- **Dual Shock Arrange Game is not supported:** items and locks differ there, and the hint still
+  shows the normal route.
+- **This is a test.** The USA first version was tried in play on DuckStation. On the other six discs
+  every step was checked in DuckStation by setting the game's progress by hand, not by playing.
+  No complete playthrough, and not yet confirmed on an original PlayStation.
+- The route order follows speed run guides by Mark Kim and Jim Irwin. Their text is not included.
 
 ## What you need
 

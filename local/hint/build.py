@@ -1,10 +1,12 @@
-"""TEST ONLY: "what next" hint for the plain USA discs.
+"""TEST ONLY: "what next" hint for all four versions.
 
 Shows the next item's picture and where to get it, on discs with the clock, fast
 doors and a HINTS ON/OFF line on the Option screen. The routes are in routes.py.
 Pictures are read from your own disc while building; none are stored here.
 
-    python local/hint/build.py [new folder]       (default "dumped roms/Hint Test 13")
+    python local/hint/build.py [--source folder] [--output new folder] [--game version] [--disc 1|2]
+
+The output folder is "Hint Patched" unless given; without --game and --disc it builds all eight discs.
 """
 import shutil
 import struct
@@ -32,17 +34,23 @@ FRAME_AT = 0xD400                         # the silver frame, one set of packets
 NEEDS_AT, NAMES_AT = 0xE800, 0xEB00       # what each step needs carried, and the warning lines
 HIDDEN_AT = 0x5F9                         # set by HINTS OFF on the Option screen
 
-# Game memory. The USA disc 1 program keeps the same variables 0x238 higher.
-_DISC2 = dict(state=0x800C7AAC, character=0x800CC5A2, flags=0x800CC5AC,
-              events=0x800CC748, taken=0x800CC7B0,          # script flag groups 4 and 8 (items taken)
-              doors=0x800CC928,                             # locked doors that were opened
-              group3=0x800CC728, late_taken=0x800CC7D0, stage=0x800CC710,
-              inventory=0x800CC930, buffer=0x800C6518)
-# draw: the game's two buffer setups, 152 bytes apart. +10 is the line that buffer draws
-# at: buffer 0 draws at line 240 while line 0 is on screen, buffer 1 the other way round.
-GAME = {'SLUS-00592': dict(_DISC2, draw=0x800D7888, text_list=0x800DA830, print=0x8002EE0C),
-        'SLUS-00421': dict({k: v + 0x238 for k, v in _DISC2.items()},
-                           draw=0x800D7AC8, text_list=0x800DAA70, print=0x8002EE40)}
+# Game memory. In all eight programs these sit at the same distance from the flags word
+# (flags, state and the print routine are clock.VARIANTS'); the other four are per program.
+SAVE = dict(character=-0x0A, stage=0x164, group3=0x17C, events=0x19C,     # events and taken: script
+            taken=0x204, late_taken=0x224, doors=0x37C, inventory=0x384)  # flag groups 4 and 8
+# buffer: which frame buffer is drawn. draw: the game's two buffer setups, 152 bytes apart,
+# +10 is the line that buffer draws at (buffer 0 draws at line 240 while line 0 is on screen).
+OWN = {serial: dict(buffer=buffer, draw=draw, text_list=text_list) for serial, buffer, draw, text_list in (
+    ('SLUS-00421', 0x800C6750, 0x800D7AC8, 0x800DAA70), ('SLUS-00592', 0x800C6518, 0x800D7888, 0x800DA830),
+    ('SLUS-00748', 0x800CE5E0, 0x800DFAE0, 0x800E2AB0), ('SLUS-00756', 0x800CE598, 0x800DFA98, 0x800E2A68),
+    ('SLPS-01222', 0x800C7278, 0x800D85F8, 0x800DB5A0), ('SLPS-01223', 0x800C7080, 0x800D83F8, 0x800DB3A0),
+    ('SLPS-01510', 0x800CEF50, 0x800E0448, 0x800E3418), ('SLPS-01511', 0x800CEFF8, 0x800E04F0, 0x800E34C0))}
+GAME = {serial: dict(OWN[serial], state=variant['state'], flags=variant['flags'], print=variant['print_text'],
+                     **{name: variant['flags'] + at for name, at in SAVE.items()})
+        for serial, variant in clock.VARIANTS.items()}
+# The room scripts place the same key items and locks in every version, so each disc takes
+# the routes of the plain USA disc of its character.
+USA_DISC = dict(zip(clock.VARIANTS, ('SLUS-00421', 'SLUS-00592') * 4))
 SLOTS = 11
 
 ROW, HALF = 40, 20                        # picture width, pixels per packet
@@ -84,7 +92,7 @@ def assemble(origin, lines):
 
 def steps_of(serial):
     """Both scenarios of a disc in one list, the second one after the first."""
-    (first, who1), (second, who2) = ROUTES[serial]
+    (first, who1), (second, who2) = ROUTES[USA_DISC[serial]]
     rows = [(row, who1) for row in first] + [(row, who2) for row in second]
     return rows, len(first), len(rows)
 
@@ -432,15 +440,28 @@ def add_hint(result, disc, pictures):
     assert result[colour:colour + 4] == base.words(clock.jump(2, space + clock.COLOR_CODE))
     result[colour:colour + 4] = base.words(clock.jump(2, labels['colour']))
     setup = offset(disc.crt_setup + 12)
-    # ori, not addiu: addiu would read a number this big as negative. v1 is the end
-    # of the program's BSS (space), so this only works while the two share no bits.
-    assert not space & RESERVE and RESERVE < 0x10000
-    result[setup:setup + 4] = base.words(clock.instruction(13, 3, 4, RESERVE))
+    assert RESERVE < 0x10000
+    if not space & RESERVE:
+        # ori, not addiu: addiu would read a number this big as negative. v1 is the end
+        # of the program's BSS (space), so this only works while the two share no bits.
+        result[setup:setup + 4] = base.words(clock.instruction(13, 3, 4, RESERVE))
+        return
+    # The others add it in two halves: here, and where the start address is handed to the
+    # heap setup. The heap's length was worked out in between, from the first half only,
+    # so the other half goes on the stack reserve.
+    half = RESERVE // 2
+    call = offset(disc.crt_setup + 0x6C)
+    stack = offset(disc.heap_reserve)
+    if result[call:call + 4] != base.words(0x20840004) or result[stack:stack + 4] != base.words(0x8000):
+        raise ValueError('Unexpected startup code')
+    result[setup:setup + 4] = base.words(clock.instruction(9, 3, 4, half))
+    result[call:call + 4] = base.words(clock.instruction(9, 4, 4, half + 4))
+    result[stack:stack + 4] = base.words(0x8000 + half)
 
 
 def main():
     import patch_re2_doors as doors
-    output = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'dumped roms' / 'Hint Test 13'
+    args = base.arguments(__doc__, 'Hint Patched')
     prepare = doors.prepare
 
     def prepare_with_hint(work, *rest):
@@ -450,9 +471,10 @@ def main():
     doors.prepare = prepare_with_hint
     base.patch_executable = option.patch_executable
     base.plan_changes = option.plan_changes
-    for serial in ('SLUS-00421', 'SLUS-00592'):
-        disc = next(d for d in base.DISCS if d.serial == serial)
-        print(doors.build_disc(ROOT / 'dumped roms' / 'Resident Evil 2 (USA)', output.resolve() / 'usa', disc))
+    for disc in base.DISCS:
+        if args.game not in (None, disc.game) or args.disc not in (None, disc.number):
+            continue
+        print(doors.build_disc(args.source.resolve(), args.output.resolve() / disc.game, disc), flush=True)
 
 
 if __name__ == '__main__':
